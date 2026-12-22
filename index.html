@@ -1903,6 +1903,9 @@ const Views = {
     const metrics = ot ? ot.headers.map((hd, c) => ({ c, hd: hd || U.colLetter(c) })).filter(x => x.c !== ot.map.mall && (() => { let ne = 0, nn = 0; of.rows.forEach(r => { const v = r._raw[x.c]; if (U.isEmpty(v)) return; ne++; if (U.num(v) != null) nn++; }); return ne && nn / ne >= 0.6; })() && !/%|สัดส่วน|อันดับ|rank|ลำดับ|^no\.?$/i.test(x.hd)) : [];
     const isCount = hd => /polic|data|recruit|เคส|จำนวน|คน|ราย|ฉบับ|lead/i.test(hd);
     metrics.forEach(x => { x.count = isCount(x.hd); x.total = of.rows.reduce((s2, r) => s2 + (U.num(r._raw[x.c]) || 0), 0); });
+    // แถวรวมของคอลัมน์ค่าเฉลี่ย (Avg/…) = FYP รวม ÷ ตัวหารรวม ไม่ใช่ผลบวกของค่าเฉลี่ยแต่ละศูนย์
+    const isAvg = hd => /avg|เฉลี่ย/i.test(hd), totalOf = re => (metrics.find(x => !isAvg(x.hd) && re.test(x.hd)) || {}).total;
+    metrics.filter(x => isAvg(x.hd)).forEach(x => { x.avg = true; const den = totalOf(/polic|เคส|กรมธรรม์/i.test(x.hd) ? /polic|เคส|กรมธรรม์/i : /day|วัน/i.test(x.hd) ? /day|วัน/i : /team|ทีม/i.test(x.hd) ? /team|ทีม/i : /event|กิจกรรม|งาน/i), f = totalOf(/fyp/i); x.total = f != null && den ? f / den : null; });
     const byMall = new Map();
     of.rows.forEach(r => { const k = r.mall || '—'; const o = byMall.get(k) || { mall: k, raws: new Set() }; if (r.mallRaw) o.raws.add(r.mallRaw); metrics.forEach(x => { const v = U.num(r._raw[x.c]); if (v != null) o['m' + x.c] = (o['m' + x.c] || 0) + v; }); byMall.set(k, o); });
     const mrows = [...byMall.values()];
@@ -1930,7 +1933,7 @@ const Views = {
       if (caseSrc) hbar('cMallCase', g.map(x => x.key), g.map(x => x.cases), { color: COLORS[0], label: 'เคส', fmt: v => F.n(v) + ' เคส', onClick: App.drillMall });
     }
     if (ot && msel && mrows.length) {
-      const tot = msel.total;
+      const tot = msel.avg ? null : msel.total; // ค่าเฉลี่ยไม่มีสัดส่วนของยอดรวม
       const sorted = [...mrows].sort((a, b) => (b['m' + sel] || 0) - (a['m' + sel] || 0));
       const val = r => r['m' + sel];
       const lab = v => v == null ? '' : (msel.count ? F.n(v) : mFmt(v / 1e6));
@@ -2546,7 +2549,7 @@ const Views = {
       <div class="bi">${BI.map(([ic, l, v, d]) => `<div class="bi-i" title="${d.replace(/<[^>]+>/g, '')}"><span class="bi-ic">${ico(ic)}</span><div><div class="l">${l}</div><div class="v">${v}</div><div class="na">${d}</div></div></div>`).join('')}</div></div>
     <div class="card"><div class="card-h"><div><h3>โอกาสต่อยอดทางการตลาด</h3><div class="cap">สรุปจากข้อมูลแบบสอบถาม เพื่อใช้ตั้งคำถามและวางแผนติดตาม · ไม่ใช่ข้อสรุปว่ากลุ่มใดมีแนวโน้มซื้อมากกว่า</div></div></div>
       <ul class="opp">${OPP.map(x => `<li>${x}</li>`).join('')}</ul></div>
-    ${N ? `<p class="ci-note">หมายเหตุ: จำนวนและสัดส่วนในบางหมวดเป็นการประมาณการจากสัดส่วนผลสำรวจเดิมบนฐาน ${F0(N)} ราย ไม่ใช่จำนวนที่ตรวจนับจริงจากแบบสอบถามทั้งหมด</p>` : ''}</div>`;
+    ${N ? `<p class="ci-note">หมายเหตุ: นับจากแบบสอบถามจริง ${F0(N)} ชุด (ตัดชุดที่ซ้ำออกแล้ว)</p>` : ''}</div>`;
 
     drawDonuts();
     const bar = (id, items, max) => { const it = items.slice(0, max || items.length), cm = colorMap(id); hbar('ci_' + id, it.map(x => String(x.label)), it.map(x => x.n), { colors: it.map((x, i) => i === 0 ? '#1e3a8a' : '#7ea6e6'), label: 'คน', fmt: v => `${F0(v)} คน · ${pc(v)}` }); };
