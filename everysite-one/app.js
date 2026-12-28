@@ -291,6 +291,7 @@ function perfPage() {
 /* ── บันทึกผลงาน: แนบเอกสารก่อน ระบบอ่านแล้วล็อกค่าที่อ่านได้ ── */
 const RID = ["เฮลท์ ฟิต ดีดี", "ประกันสุขภาพ เฮลท์ ฟิต ชิลด์", "ประกันสุขภาพ เฮลท์ ฟิต อัลตร้า", "ค่ารักษาพยาบาลรายวัน เฮลท์ ฟิต เอชซี โปร", "อุบัติเหตุ (อ.1-3)", "คุ้มครองโรคร้ายแรง มัลติเพย์"];
 const num = (x) => +String(x ?? "").replace(/[,\s]/g, "") || 0;
+const deptNorm = (x) => String(x || "").replace(/\s+/g, "").replace(/^(นาย|นาง|น\.ส\.|ดร\.|ส\.ต\.ท\.|ส\.ต\.ต\.|พ\.ต\.|ร\.ต\.|ว่าที่)/, "").replace(/(LL|LU|OW|OT|LS|LY|LT|LW|ร\.ก\.)\d{0,2}$/, "");
 const META_BR = ["บางนา", "อโศก", "ธนบุรี", "พระราม 9", "เมืองใหม่บางพลี", "รัตนาธิเบศร์", "สมุทรสาคร", "นวนคร", "วีวรรณ", "บางเลน", "นครหลวง"];
 function planCode(s) { s = String(s || "").trim(); if (!s) return ""; const m = s.match(/\(([^)]+)\)\s*$/); if (m && db.plans.some((x) => x[0] === m[1].trim())) return m[1].trim(); const low = s.toLowerCase(); let hit = db.plans.find((x) => String(x[1]).toLowerCase() === low) || db.plans.find((x) => (x[1] + " (" + x[0] + ")").toLowerCase() === low); if (!hit) { const pre = db.plans.filter((x) => String(x[1]).toLowerCase().startsWith(low)); if (pre.length === 1) hit = pre[0]; } return hit ? hit[0] : ""; }
 function popup(title, lines, ok) { const old = $("#pop"); if (old) old.remove(); const el = document.createElement("div"); el.id = "pop"; el.className = "pop"; el.innerHTML = val(h`<div class="pbox" role="alertdialog" aria-label="${title}"><div class="ph ${ok ? "ok" : "bad"}"><b>${title}</b></div><ul>${(lines || []).map((t) => h`<li>${t}</li>`)}</ul><div class="pf"><button type="button" class="btn p" data-act="popClose">${L("เข้าใจแล้ว", "Got it")}</button></div></div>`); document.body.appendChild(el); el.addEventListener("click", (e) => { if (e.target === el) el.remove(); }); }
@@ -298,7 +299,8 @@ function rec() {
   const id = arg.startsWith("edit-") ? arg.slice(5) : ""; if (C.rec && C.rec.id === id) return C.rec;
   const d = id ? detail(id) : { row: {} }; if (!d) return null;
   const r = d.row, p = db.perf.find((x) => x.id === id) || {}, open = db.events.filter((e) => mgr() || !e.closed), pre = p.ev || f("home").ev || (current() || {}).id, me = db.me;
-  const mine = mgr() ? {} : { agentCode: me.code || "", agentName: me.name || "", branch: me.branch || "", dept: /^\d+$/.test(me.dept || "") ? me.dept : "" };
+  const dn = (window.DEPT && window.DEPT[me.code]) || (window.DEPTN && window.DEPTN[deptNorm(me.name)]) || [];
+  const mine = mgr() ? {} : { dept: /^\d+$/.test(dn[0] || "") ? dn[0] : "", branch: me.branch || dn[1] || "" };
   return C.rec = { id, files: [], old: (d.check && d.check.f) || {}, ev: id || open.some((e) => e.id === pre) ? pre : (open[open.length - 1] || {}).id, v: id ? { agentCode: r["ระหัสฝ่ายขายเจ้าของผลงาน"], agentName: r["ฝ่ายขายเจ้าของผลงาน"], dept: r["ฝ่าย"], branch: r["สาขา"], cTitle: r["คำนำหน้าลูกค้า"], cFirst: r["ชื่อลูกค้า"], cLast: r["นามสกุลลูกค้า"], policy: r["เลขกรมธรรม์"], plan: r["รหัสแบบประกัน"], sum: r["ทุนประกัน"], main: r["เบี้ยประกันหลัก"], rider: r["เบี้ยเพิ่มเติม"], date: p.date, riders: r["รายการ Rider"], note: r["หมายเหตุ"], recruit: p.recruit, onsite: p.onsite } : { onsite: 1, ...mine } };
 }
 function recMerge(o) {
