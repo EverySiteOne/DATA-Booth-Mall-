@@ -39,6 +39,10 @@ input,select,textarea{border:1px solid var(--bd);border-radius:11px;padding:7px 
 .form .wide{grid-column:1/-1}.form label.ck>input{width:18px;flex:none}.form label.ck{display:flex;gap:9px;align-items:center;font-weight:400}.form h3{grid-column:1/-1;padding-top:10px;border-top:1px solid var(--line)}
 .scroll{overflow-x:auto}table{border-collapse:collapse;width:100%;font-size:14px}th{font-weight:500;color:var(--mut);text-align:left;white-space:nowrap}th,td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}tbody tr:last-child td{border-bottom:0}.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nw{white-space:nowrap}
 .tag{display:inline-block;border-radius:6px;padding:1px 8px;font-size:13px;white-space:nowrap;background:var(--track);color:var(--ink)}.tag.good{background:var(--goodb);color:var(--good)}.tag.warn{background:var(--warnb);color:var(--warn)}.tag.bad{background:var(--badb);color:var(--bad)}
+.qrank{display:inline-grid;place-items:center;min-width:30px;height:30px;padding:0 7px;border-radius:9px;background:var(--ac2);color:var(--act);font-weight:700;font-size:14px;font-variant-numeric:tabular-nums}
+.qnote{display:flex;gap:9px;align-items:flex-start;background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:10px 14px;color:var(--mut);font-size:13.5px;margin-bottom:14px;line-height:1.5}.qnote svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--act)}
+.rowact{display:flex;gap:4px}.rowact .icb.sm{width:34px;height:34px;border:1px solid var(--line)}.rowact .icb.sm:hover{background:var(--bg);border-color:var(--ink)}.icb.del{color:var(--bad)}.icb.del:hover{background:var(--badb);border-color:var(--bad)}
+.btn.del{color:var(--bad);border-color:var(--bd)}.btn.del:hover{border-color:var(--bad)}.btn.del.p{background:var(--bad);border-color:var(--bad);color:#fff}.btn.del.p:hover{background:#a81825}
 .bar{height:10px;background:var(--track);border-radius:99px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#1a3b7a,#1f74c9);border-radius:99px}
 .hb{display:grid;grid-template-columns:minmax(90px,34%) 1fr auto;gap:5px 12px;align-items:center;font-size:14px}.hb>span:nth-child(3n+1){overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hb>*{min-width:0}
 .cols{display:flex;align-items:flex-end;gap:10px;height:190px;border-bottom:1px solid var(--bd)}.cols div{flex:1;max-width:64px;display:flex;flex-direction:column;justify-content:flex-end;height:100%;text-align:center;font-size:13px}.cols i{background:var(--ac);border-radius:4px 4px 0 0;min-height:2px}.cl{display:flex;gap:10px;font-size:13px;color:var(--mut)}.cl span{flex:1;max-width:64px;text-align:center}
@@ -113,7 +117,7 @@ dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:7px 18px;margin
 </head>
 <body>
 <div id="app"></div><dialog id="dlg"></dialog><div id="msg" role="status" aria-live="polite"></div>
-<script src="config.js?v=18"></script>
-<script src="app.js?v=18"></script>
+<script src="config.js?v=19"></script>
+<script src="app.js?v=19"></script>
 </body>
 </html>
