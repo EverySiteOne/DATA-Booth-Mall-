@@ -55,6 +55,7 @@ input,select,textarea{border:1px solid var(--bd);border-radius:11px;padding:7px 
 .duo{display:grid;grid-template-columns:minmax(0,1fr) 312px;gap:16px}.duo.one{grid-template-columns:minmax(0,1fr)}.duo>div{display:flex;flex-direction:column;gap:16px;min-width:0}.duo>div>:last-child{flex:1}
 .fig{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;margin:2px 0 10px}.fig span{display:block;color:var(--mut);font-size:13px}.fig strong{display:block;font-size:30px;line-height:1.25;font-weight:600;letter-spacing:-.01em}.fig em{font-style:normal;font-weight:600;font-size:17px;color:var(--act)}.fig em.gd{color:var(--good)}.under{display:flex;justify-content:space-between;gap:12px;color:var(--mut);font-size:13px;margin-top:7px}
 .home .perf{background:linear-gradient(180deg,var(--pb),var(--card) 62%);border-color:transparent;box-shadow:inset 0 0 0 1px var(--line)}.home .perf .ttl{align-items:flex-start}.home .perf h2{font-size:16px}.home .perf .bar{height:10px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line)}.home .perf .fig strong{color:var(--tb);font-size:34px}.fig em{border-radius:99px;padding:3px 13px;font-size:16px;background:var(--po);color:var(--to)}.fig em.gd{background:var(--pm);color:var(--tm)}.under b{font-weight:600}.under .gd{color:var(--tm)}.under .wn{color:var(--to)}
+.home .perf .steps{padding:12px 14px;border:0;border-radius:14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);margin:4px 0 18px}.home .steps .now i{background:var(--po);color:var(--to);box-shadow:none}.home .steps .now b{color:var(--to)}.home .steps .done i{background:var(--pm);color:var(--tm)}
 .four{grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:18px}.four>div{border-radius:14px;padding:11px 14px}.four span{color:inherit;opacity:.88}.four b{font-size:19px;line-height:1.4}.four small{display:block;font-size:12.5px;opacity:.88}.cb{background:var(--pb);color:var(--tb)}.cm{background:var(--pm);color:var(--tm)}.co{background:var(--po);color:var(--to)}.cl2{background:var(--pl);color:var(--tl)}.cr{background:var(--pr);color:var(--tr)}.cy{background:var(--py);color:var(--ty)}
 .sts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}.sts button{border:0;border-radius:13px;padding:12px 15px;text-align:left;cursor:pointer}.sts button:hover{box-shadow:inset 0 0 0 1.5px currentColor}.sts strong{display:block;font-size:23px;line-height:1.35;font-weight:600}.sts span{font-size:13px;line-height:1.4}
 .tier{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:7px 12px;align-items:center;border-radius:14px;padding:13px 15px}.tier+.tier{margin-top:10px}.tier b{display:block;font-weight:600;font-size:15px}.tier small{font-size:12.5px;opacity:.9}.tier strong{font-size:23px;font-weight:600;line-height:1.3}.tier u{text-decoration:none;font-weight:400;font-size:14px;opacity:.85}.tier strong,.tier .link{text-align:right}.home .tier .link{color:inherit;text-decoration:underline;text-underline-offset:3px}.tier .bar{grid-column:1/-1;background:var(--card)}.tier .bar i{background:currentColor}
@@ -84,11 +85,13 @@ dl{display:grid;grid-template-columns:minmax(110px,auto) 1fr;gap:7px 18px;margin
 .cards thead{display:none}.cards tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:2px 12px;padding:10px 0;border-bottom:1px solid var(--line)}.cards tbody tr:last-child{border-bottom:0}.cards td{border:0;padding:0}.cards td:empty{display:none}.fsel{width:100%}.fsel>*{flex:1 1 140px;min-width:0}}
 @media print{.side,.tbar,.ast,.btn,.mb,.nop,#msg{display:none!important}.shell{display:block}body{background:#fff}main{padding:0}}
 @media(prefers-reduced-motion:no-preference){.side{transition:transform .18s}}
+.home .duo>div>.card:last-child{flex:0 0 auto}.home .duo>div>.pst{flex:1 1 auto}.home .hb span:not(.num){white-space:normal;overflow:visible;line-height:1.45}
+@media(min-width:701px) and (max-width:1100px){.home .four{grid-template-columns:repeat(2,minmax(0,1fr))}.home .perf .steps{grid-template-columns:1fr;gap:10px}}
 </style>
 </head>
 <body>
 <div id="app"></div><dialog id="dlg"></dialog><div id="msg" role="status" aria-live="polite"></div>
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=8"></script>
+<script src="app.js?v=8"></script>
 </body>
 </html>
