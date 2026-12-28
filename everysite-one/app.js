@@ -338,7 +338,6 @@ function perfForm() {
   const fl = (k, t, a = "", type = "text", req = 1) => m.lock[k] ? lk(t, type === "date" ? dt(v[k]) : type === "number" ? nf(v[k]) : v[k]) : h`<label><span>${t}${req ? h` <s>*</s>` : ""}${hint(k)}</span><input data-r="${k}" type="${type}" value="${v[k] ?? ""}" ${new Raw(a)}></label>`;
   const money = 'min="0" step="0.01" inputmode="decimal"', plans = db.plans.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i && (!db.nonEarning.includes(x[0]) || x[0] === v.plan)), pn = (db.plans.find((x) => x[0] === v.plan) || [])[1], rs = String(v.riders || "").split(/\s*\|\s*/), auto = !mgr() && v.date;
   const auto2 = (k, t) => h`<div class="lk au"><span>${t}</span><b data-o="${k}">${nf(v[k], v[k] % 1 ? 2 : 0)}</b></div>`;
-  const last = [...db.perf].filter((x) => mgr() ? x.ev === o.ev : true).sort((a, b) => b.id.localeCompare(a.id)).slice(0, 5);
   const drop = h`<label class="drop ${o.files.length ? "sm" : ""}"><input type="file" data-rf multiple accept=".jpg,.jpeg,.png,.pdf">${ico("up")}<b>${o.files.length ? L("เพิ่มไฟล์ของเคสเดียวกัน", "Add another file for this case") : L("แตะเพื่อเลือกรูปหรือถ่ายเอกสาร", "Tap to choose or take a picture")}</b>${!o.files.length && h`<small>${L("หรือลากไฟล์มาวาง · JPG PNG PDF", "or drop files here · JPG PNG PDF")}</small>`}</label>`;
   return h`<form class="rec" data-form="perf"><div class="head"><div><h1>${o.id ? L("แก้ไขผลงาน", "Edit sale") : L("บันทึกผลงาน", "Record sale")}</h1><p>${o.id || L("แนบเอกสาร แล้วระบบกรอกข้อมูลให้", "Attach the document and the details are filled in for you")}</p></div><label class="evp"><small>${L("กิจกรรม", "Event")} · ${range(e.start, e.end)} · ${L("ติดตามถึง", "follow-up to")} ${dt(e.track || e.end)}</small><select data-re aria-label="${L("กิจกรรม", "Event")}">${opt(evOpts(evs), o.ev)}</select></label></div>
   <div class="duo"><div>
@@ -355,8 +354,7 @@ function perfForm() {
   <label><span>${L("Recruit ตัวแทน", "Recruited an agent")}</span><select data-r="recruit">${opt([["0", L("ไม่ได้ Recruit", "No")], ["1", L("Recruit ตัวแทน", "Yes")]], v.recruit ? "1" : "0")}</select></label></div>
   <fieldset><legend>${L("สัญญาเพิ่มเติม", "Riders")}</legend>${RID.map((x) => h`<label class="chip"><input type="checkbox" data-rd="${x}" ${rs.includes(x) ? new Raw("checked") : ""}><span>${x}</span></label>`)}</fieldset>
   <label class="nt"><span>${L("หมายเหตุ", "Note")}</span><input data-r="note" value="${v.note || ""}"></label></section>`}</div>
-  <div class="rs"><section class="card"><h2>${L("ผลตรวจอัตโนมัติ", "Automatic checks")}</h2><ul class="chk" id="rchk">${recPanel(ck)}</ul></section>
-  <section class="card lt"><div class="ttl"><h2>${L("ผลงานล่าสุด", "Latest sales")}</h2><button type="button" class="link" data-go="perf">${L("ดูทั้งหมด", "View all")}</button></div>${last.map((x) => h`<button type="button" class="lr" data-go="perf:${x.id}"><span><b>${x.agent || x.id}</b><small>${x.planName}</small></span><span><b>${nf(x.fyp)}</b>${tag(x.status)}</span></button>`)}${!last.length && h`<p class="sub">${L("ยังไม่มีผลงาน", "No sales yet")}</p>`}</section></div></div>
+  <div class="rs"><section class="card"><h2>${L("ผลตรวจอัตโนมัติ", "Automatic checks")}</h2><ul class="chk" id="rchk">${recPanel(ck)}</ul></section></div></div>
   <div class="rbar" id="rbar">${recBar(o, m, ck)}</div></form>`;
 }
 async function shrink(x) {
