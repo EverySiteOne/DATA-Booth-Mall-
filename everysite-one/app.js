@@ -31,21 +31,36 @@ async function api(action, data) {
   if (r.code === "AUTH") { setToken(""); db = null; draw(); }
   throw Object.assign(new Error(r.error), { code: r.code });
 }
-const setToken = (t, keep = !!long.get("token")) => { token = t; store.set("token", t); long.set("token", keep ? t : ""); };
+const setToken = (t, keep = !!long.get("token")) => { token = t; if (!t) snap.clear(); store.set("token", t); long.set("token", keep ? t : ""); };
 let mt; function say(text, kind = "ok") { $("#msg").innerHTML = text ? val(h`<div class="${kind}">${text}</div>`) : ""; clearTimeout(mt); if (kind === "ok") mt = setTimeout(() => say(""), 4000); }
 async function run(fn, done) {
   if (busy) return; busy = true; say(L("กำลังดำเนินการ…", "Working…"), "note"); document.querySelectorAll(".btn").forEach((b) => b.disabled = true);
   try { await fn(); say(done || ""); } catch (e) { say(e.message, "err"); throw e; } finally { busy = false; document.querySelectorAll(".btn").forEach((b) => b.disabled = false); }
 }
 const quiet = (p) => p.catch((e) => { if (!busy) console.warn(e.message); });
-async function load() {
-  const d = await api("boot"), k = ["id", "ev", "plan", "planName", "agent", "fyp", "status", "date", "onsite", "recruit", "riders", "dept", "branch"];
+/* ข้อมูลล่าสุดที่เครื่องนี้เคยโหลด ใช้โชว์ก่อนระหว่างรอของใหม่ ไม่เก็บชื่อ เบอร์โทร หรือข้อมูลลูกค้า */
+const snap = {
+  box: () => long.get("token") ? long : store,
+  clear() { long.set("snap", ""); store.set("snap", ""); if (window.caches) caches.delete("es1").catch(() => {}); },
+  save() { if (db && C.raw && !db.old && token) { const s = db.sh; this.box().set("snap", JSON.stringify({ u: token.split("|")[0], t: Date.now(), at: db.at, d: { ...C.raw, people: [], reqs: [], refunds: [], notices: [], notis: [] }, sh: s && { info: s.info, follow: s.follow.map((r) => [r[0], r[1], "", "", "", 0, r[6]]), old: 1 } })); } },
+  read() { try { const x = JSON.parse(this.box().get("snap") || "null"); if (!x || x.u !== token.split("|")[0] || Date.now() - x.t > 6048e5) return null; const d = prep(x.d); d.today = now7().slice(0, 10); d.at = x.at; d.sh = x.sh || undefined; d.old = 1; return d; } catch (e) { return null; } }
+};
+const now7 = () => { const n = new Date(Date.now() + 252e5).toISOString(); return n.slice(0, 10) + " " + n.slice(11, 19); };
+function prep(raw) {
+  const d = { ...raw }, k = ["id", "ev", "plan", "planName", "agent", "fyp", "status", "date", "onsite", "recruit", "riders", "dept", "branch"];
   d.perf = d.perf.map((r) => Object.fromEntries(k.map((x, i) => [x, r[i]])));
   d.ev = Object.fromEntries(d.events.map((e) => [e.id, e])); d.live = d.perf.filter((p) => p.status !== "ยกเลิก");
   d.sum = {}; d.live.forEach((p) => { const s = d.sum[p.ev] || (d.sum[p.ev] = { fyp: 0, n: 0, ok: 0 }); s.fyp += p.fyp; s.n++; if (p.status === "อนุมัติแล้ว") s.ok += p.fyp; });
-  const n = new Date(Date.now() + 252e5).toISOString(); d.at = n.slice(0, 10) + " " + n.slice(11, 19);
-  db = d;
-  if (!d.me.can.event) quiet(api("sales.home").then((x) => { d.sh = x; if (db === d && page === "home") draw(1); }).catch((e) => { d.shErr = e.message; if (db === d && page === "home") draw(1); }));
+  return d;
+}
+let seq = 0, done = 0;
+async function load(fresh) {
+  const n = ++seq, tk = token, q = fresh ? { fresh: 1 } : {}, wait = long.get("kind") === "s" ? api("sales.home", q) : null;
+  if (wait) wait.catch(() => {});
+  const raw = await api("boot", q); if (tk !== token || n < done) return;
+  done = n; C.raw = raw; const d = prep(raw); d.at = now7(); if (db && db.sh) d.sh = db.sh; db = d; snap.save();
+  long.set("kind", d.me.can.event ? "" : "s");
+  if (!d.me.can.event) quiet((wait || api("sales.home", q)).then((x) => { d.sh = x; if (db === d) snap.save(); }).catch((e) => { if (!d.sh) d.shErr = e.message; }).then(() => { if (db === d && page === "home") draw(1); }));
 }
 const sumOf = (id) => db.sum[id] || { fyp: 0, n: 0, ok: 0 };
 const group = (rows, key) => { const m = new Map(); rows.forEach((r) => { const k = key(r) || "–", x = m.get(k) || { k, fyp: 0, n: 0 }; x.fyp += r.fyp; x.n++; m.set(k, x); }); return [...m.values()].sort((a, b) => b.fyp - a.fyp); };
@@ -229,9 +244,16 @@ function xlsx(rows) {
   files.forEach(([n, t]) => { const nm = te.encode(n), d = te.encode(t), c = crc(d), m = [[20, 2], [0x800, 2], [0, 2], [0, 2], [33, 2], [c, 4], [d.length, 4], [d.length, 4], [nm.length, 2], [0, 2]], hdr = le([[0x04034b50, 4], ...m]); parts.push(hdr, nm, d); dir.push(le([[0x02014b50, 4], [20, 2], ...m, [0, 2], [0, 2], [0, 2], [0, 4], [off, 4]]), nm); off += hdr.length + nm.length + d.length; });
   const size = dir.reduce((a, x) => a + x.length, 0); return new Blob([...parts, ...dir, le([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [off, 4], [0, 2]])], { type: ct + "sheet" });
 }
+async function posterBlob(p) {
+  const key = `poster-${encodeURIComponent(p.id)}-${p.row}-${db.today}`, c = window.caches && location.protocol === "https:" ? await caches.open("es1").catch(() => null) : null, hit = c && await c.match(key).catch(() => null);
+  if (hit) return hit.blob();
+  const r = await api("file.get", { tab: "Reward_Poster", row: p.row }), b = new Blob([Uint8Array.from(atob(r.data), (x) => x.charCodeAt(0))], { type: r.type });
+  if (c && token) c.put(key, new Response(b)).catch(() => {});
+  return b;
+}
 function poster(e) {
   const p = db.posters.filter((d) => d.ev === e.id).pop(); if (!p) return "";
-  if (!C.poster || C.poster.row !== p.row) { const me = C.poster = { row: p.row }; quiet(api("file.get", { tab: "Reward_Poster", row: p.row }).then((r) => { me.url = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], { type: r.type })); }).catch(() => { me.err = 1; }).then(() => { if (page === "home" && C.poster === me) draw(1); })); }
+  if (!C.poster || C.poster.row !== p.row) { const me = C.poster = { row: p.row }; quiet(posterBlob(p).then((b) => { me.url = URL.createObjectURL(b); }).catch(() => { me.err = 1; }).then(() => { if (page === "home" && C.poster === me) draw(1); })); }
   return h`<section class="card pst"><div class="ttl"><h2>${L("โปสเตอร์โปรโมชัน", "Promotion poster")}</h2><button class="icb sm" data-act="file" data-v="Reward_Poster|${p.row}" aria-label="${L("ดาวน์โหลดโปสเตอร์", "Download poster")}" title="${L("ดาวน์โหลดโปสเตอร์", "Download poster")}">${ico("down")}</button></div>${C.poster.url ? h`<button class="pimg" data-act="zoom" aria-label="${L("ดูโปสเตอร์ขนาดใหญ่", "View larger poster")}"><img src="${C.poster.url}" alt="${L("โปสเตอร์ของที่ระลึก", "Reward poster")}"></button>` : h`<p class="empty">${C.poster.err ? L("เปิดรูปโปสเตอร์ไม่ได้", "The poster could not be opened") : L("กำลังโหลดโปสเตอร์…", "Loading poster…")}</p>`}</section>`;
 }
 function salesHome() {
@@ -324,7 +346,7 @@ function shell(body) {
   const item = ([k, t, i, c]) => h`<button data-go="${k}" class="${now === k ? "on" : ""}" ${now === k ? new Raw('aria-current="page"') : ""}><span class="ic">${ico(i)}</span>${t}${c > 0 && h`<span class="pill">${c}</span>`}</button>`, th = /^[เ-ไ]/;
   return h`<div class="shell"><nav class="side" aria-label="${L("เมนูหลัก", "Main menu")}"><div class="brand"><i>${ico("star")}</i><span>EverySite One<small>Thai Life Insurance</small></span></div>${main.map(item)}${rest.length > 0 && h`<details ${rest.some((x) => x[0] === now) || C.more ? new Raw("open") : ""}><summary><span class="ic">${ico("more")}</span>${L("เมนูอื่น", "More")}</summary>${rest.map(item)}</details>`}<div class="gap"></div><div class="end"><button data-act="logout"><span class="ic">${ico("out")}</span>${L("ออกจากระบบ", "Sign out")}</button></div></nav>
   <div style="min-width:0"><header class="tbar"><button class="icb mb" data-act="nav" aria-label="${L("เมนู", "Menu")}">${ico("menu")}</button><button class="icb" data-act="lang" aria-label="${lang === "th" ? "English" : "ภาษาไทย"}" title="${lang === "th" ? "English" : "ภาษาไทย"}">${ico("lang")}</button><button class="icb" data-act="theme" aria-label="${L("สลับหน้าจอสว่างหรือมืด", "Switch light or dark theme")}">${ico(dark() ? "moon" : "sun")}</button><button class="icb ${un ? "dot" : ""}" data-go="notis" aria-label="${L("การแจ้งเตือน", "Notifications")} ${un}">${ico("bell")}</button><button class="usr" data-go="me"><i>${n.slice(0, 2).map((x) => (th.test(x) ? x[1] : x[0]) || "")}</i><span><b>${L("สวัสดี คุณ", "Hello, ")}${db.me.name}</b><small>${[db.me.position, db.me.branch].filter(Boolean).join(" · ")}</small></span></button></header>
-  <main>${window.DEMO && h`<p class="note nop" style="margin-bottom:16px">${window.DEMO}</p>`}${body}</main>${!mgr() && h`<button class="ast nop" data-act="help" aria-label="EverySite Assistant" title="EverySite Assistant"><img src="assistant.png" alt=""></button>`}</div></div>`;
+  <main>${window.DEMO && h`<p class="note nop" style="margin-bottom:16px">${window.DEMO}</p>`}${body}</main>${db.old && h`<p class="syn nop" role="status">${L("กำลังอัปเดตข้อมูลล่าสุด…", "Updating to the latest data…")}</p>`}${!mgr() && h`<button class="ast nop" data-act="help" aria-label="EverySite Assistant" title="EverySite Assistant"><img src="assistant.png" alt=""></button>`}</div></div>`;
 }
 function draw(keep) {
   document.documentElement.lang = lang;
@@ -342,7 +364,7 @@ function draw(keep) {
   const allowed = menu().some((x) => x[0].split(":")[0] === page); if (!allowed) { page = "home"; arg = ""; }
   const a = document.activeElement, fk = a && a.dataset && a.dataset.f, pos = fk && a.selectionStart, y = $(".side") ? $(".side").scrollTop : 0;
   if ($(".side details")) C.more = $(".side details").open;
-  app.innerHTML = val(shell(P[page]()));
+  app.innerHTML = val(shell(db.old && page !== "home" ? head(L("กำลังโหลดข้อมูลล่าสุด…", "Loading the latest data…")) : P[page]()));
   $(".side").scrollTop = y; if (fk) { const e = $(`[data-f="${fk}"]`); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} } } else if (!keep) window.scrollTo(0, 0);
   const cv = $("canvas.sig"); if (cv) sign(cv);
   if (C.fol && $("#dlg").open) followDlg();
@@ -360,14 +382,14 @@ const A = {
   theme() { const on = !dark(); document.documentElement.classList.toggle("dark", on); long.set("theme", on ? "dark" : ""); draw(1); },
   winners(v) { const [ev, lv] = v.split("|"), t = winners(ev).find((x) => x.level === lv); dlg(h`${L("รายชื่อผู้ได้รับสิทธิ์", "Reward earners")} · ${lv}`, h`${(db.ev[ev] || {}).name} — ${L("เรียงตามเวลาส่งผลงาน", "in order of submission time")}`, table([["#"], [L("ชื่อฝ่ายขาย", "Agent")], ["FYP", "num"], [L("วันที่ส่งผลงาน", "Submitted"), "nw"]], t.won.map((p, i) => [i + 1, h`<b>${p.agent}</b> <small class="sub">${info(p)[1]}</small>`, nf(p.fyp), dtm(info(p)[0] || p.date)]), L("ยังไม่มีผู้ได้รับสิทธิ์", "No one yet"))); },
   zoom() { dlg(L("โปสเตอร์โปรโมชัน", "Promotion poster"), "", h`<img src="${C.poster.url}" alt="" style="display:block;max-width:100%;margin:auto;border-radius:12px">`); },
-  follow(v) { f("fol").st = v; followDlg(); }, xclose() { $("#dlg").close(); },
+  follow(v) { if (db.sh.old) return say(L("กำลังโหลดรายชื่อล่าสุด กรุณารอสักครู่", "Loading the latest names, please wait"), "note"); f("fol").st = v; followDlg(); }, xclose() { $("#dlg").close(); },
   help() { dlg("EverySite Assistant", L("เลือกเรื่องที่ต้องการ ระบบจะพาไปหน้านั้น", "Pick a topic to go to that page"), h`<div class="ask">${helpList().map(([a, b, g]) => h`<button data-go="${g}"><b>${a}</b><small>${b}</small></button>`)}<button data-go="me"><b>${L("เปลี่ยนรหัสผ่านอย่างไร", "How do I change my password?")}</b><small>${L("เปิดเมนูตั้งค่า", "Open Settings")}</small></button></div>`); },
   async view(v) { const [tab, row] = v.split("|"), w = window.open("", "_blank"); try { await run(async () => { const r = await api("file.get", { tab, row }), u = URL.createObjectURL(new Blob([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], { type: r.type })); if (w) w.location = u; else save(r.name, new Blob([Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0))], { type: r.type })); }); } catch (e) { if (w) w.close(); throw e; } },
-  xlsFollow() { const rows = followRows(true); save(`everysite-customers-${db.today}.xlsx`, xlsx([[L("สถานะ", "Status"), L("รหัสกิจกรรม", "Event"), L("สถานที่", "Place"), L("ลูกค้า", "Customer"), L("เบอร์โทร", "Phone"), L("ฝ่ายขาย", "Agent"), L("เบี้ยเครดิต", "Credit premium"), L("วันที่", "Date")], ...rows.map((r) => [FS()[r[0]][0], r[1], (db.ev[r[1]] || {}).place || "", r[2], r[4], r[3], r[5], dt(r[6])])])); },
+  xlsFollow() { if (db.sh.old) return A.follow(""); const rows = followRows(true); save(`everysite-customers-${db.today}.xlsx`, xlsx([[L("สถานะ", "Status"), L("รหัสกิจกรรม", "Event"), L("สถานที่", "Place"), L("ลูกค้า", "Customer"), L("เบอร์โทร", "Phone"), L("ฝ่ายขาย", "Agent"), L("เบี้ยเครดิต", "Credit premium"), L("วันที่", "Date")], ...rows.map((r) => [FS()[r[0]][0], r[1], (db.ev[r[1]] || {}).place || "", r[2], r[4], r[3], r[5], dt(r[6])])])); },
   eye() { const i = $("[name=password]"), b = $(".eye"), on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? L("ซ่อนรหัสผ่าน", "Hide password") : L("แสดงรหัสผ่าน", "Show password")); },
   forgot() { say(L("กรุณาติดต่อผู้ดูแลระบบเพื่อขอรหัสผ่านใหม่", "Please contact your administrator for a new password."), "note"); },
   lang() { lang = lang === "th" ? "en" : "th"; store.set("lang", lang); draw(); }, logout() { if ($("#dlg").open) $("#dlg").close(); setToken(""); db = null; for (const k of ["users", "tab", "sv", "d", "rf", "so", "pw", "cacheKey", "report", "poster", "more"]) C[k] = null; for (const k in F) delete F[k]; box = {}; page = "home"; arg = ""; draw(); }, nav() { app.classList.toggle("nav"); },
-  refresh: () => run(load, L("อัปเดตข้อมูลแล้ว", "Data refreshed")).then(() => draw(1)), print() { window.print(); }, pend() { F.perf = { st: "รออนุมัติ" }; go("perf"); },
+  refresh: () => run(() => load(1), L("อัปเดตข้อมูลแล้ว", "Data refreshed")).then(() => draw(1)), print() { window.print(); }, pend() { F.perf = { st: "รออนุมัติ" }; go("perf"); },
   pg(v) { const [p, d] = v.split("."); f(p).pg = Math.max(0, (f(p).pg || 0) + +d); draw(); }, tab(v) { f("settings").tab = v; arg = ""; draw(); }, clearSig() { const c = $("canvas.sig"); c.getContext("2d").clearRect(0, 0, c.width, c.height); c.inked = false; },
   pickPage() { document.querySelectorAll("[data-pick]").forEach((c) => box[c.dataset.pick] = 1); draw(1); },
   async status(v) { const ids = Object.keys(box), reason = $("#why").value; if (v === "ยกเลิก" && !reason.trim()) return say(L("กรุณาใส่เหตุผลที่ยกเลิก", "Enter a reason for cancelling"), "err"); await run(async () => { for (let i = 0; i < ids.length; i += 100) await api("perf.status", { ids: ids.slice(i, i + 100), status: v, reason }); box = {}; C.d = null; await load(); }, L("เปลี่ยนสถานะแล้ว", "Status updated")); draw(1); },
@@ -398,5 +420,6 @@ let ft; const filt = (e) => { const k = e.target.dataset && e.target.dataset.f; 
 document.addEventListener("input", (e) => { if (e.target.type === "search") filt(e); if (e.target.matches("[data-calc]")) { const m = e.target.form; m.fyp.value = +((+m.main.value || 0) + (+m.rider.value || 0)).toFixed(2); } });
 document.addEventListener("change", (e) => { if (e.target.dataset && e.target.dataset.pick) { e.target.checked ? box[e.target.dataset.pick] = 1 : delete box[e.target.dataset.pick]; draw(1); } else if (e.target.type !== "search") filt(e); });
 window.addEventListener("hashchange", () => draw());
-draw(); if (token && !location.hash.startsWith("#approve=")) load().then(() => draw()).catch((e) => { say(e.message, "err"); if (token) app.innerHTML = val(h`<main><p class="err">${e.message}</p><p style="margin-top:12px">${btn(L("ลองอีกครั้ง", "Try again"), "refresh")}</p></main>`); });
+if (token && !location.hash.startsWith("#approve=")) db = snap.read();
+draw(); if (token && !location.hash.startsWith("#approve=")) load().then(() => draw(1)).catch((e) => { say(e.message, "err"); if (token && !db) app.innerHTML = val(h`<main><p class="err">${e.message}</p><p style="margin-top:12px">${btn(L("ลองอีกครั้ง", "Try again"), "refresh")}</p></main>`); });
 })();
