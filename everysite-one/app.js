@@ -297,8 +297,9 @@ function popup(title, lines, ok) { const old = $("#pop"); if (old) old.remove();
 function rec() {
   const id = arg.startsWith("edit-") ? arg.slice(5) : ""; if (C.rec && C.rec.id === id) return C.rec;
   const d = id ? detail(id) : { row: {} }; if (!d) return null;
-  const r = d.row, p = db.perf.find((x) => x.id === id) || {}, open = db.events.filter((e) => mgr() || !e.closed), pre = p.ev || f("home").ev || (current() || {}).id;
-  return C.rec = { id, files: [], old: (d.check && d.check.f) || {}, ev: id || open.some((e) => e.id === pre) ? pre : (open[open.length - 1] || {}).id, v: id ? { agentCode: r["ระหัสฝ่ายขายเจ้าของผลงาน"], agentName: r["ฝ่ายขายเจ้าของผลงาน"], dept: r["ฝ่าย"], branch: r["สาขา"], cTitle: r["คำนำหน้าลูกค้า"], cFirst: r["ชื่อลูกค้า"], cLast: r["นามสกุลลูกค้า"], policy: r["เลขกรมธรรม์"], plan: r["รหัสแบบประกัน"], sum: r["ทุนประกัน"], main: r["เบี้ยประกันหลัก"], rider: r["เบี้ยเพิ่มเติม"], date: p.date, riders: r["รายการ Rider"], note: r["หมายเหตุ"], recruit: p.recruit, onsite: p.onsite } : { onsite: 1 } };
+  const r = d.row, p = db.perf.find((x) => x.id === id) || {}, open = db.events.filter((e) => mgr() || !e.closed), pre = p.ev || f("home").ev || (current() || {}).id, me = db.me;
+  const mine = mgr() ? {} : { agentCode: me.code || "", agentName: me.name || "", branch: me.branch || "", dept: /^\d+$/.test(me.dept || "") ? me.dept : "" };
+  return C.rec = { id, files: [], old: (d.check && d.check.f) || {}, ev: id || open.some((e) => e.id === pre) ? pre : (open[open.length - 1] || {}).id, v: id ? { agentCode: r["ระหัสฝ่ายขายเจ้าของผลงาน"], agentName: r["ฝ่ายขายเจ้าของผลงาน"], dept: r["ฝ่าย"], branch: r["สาขา"], cTitle: r["คำนำหน้าลูกค้า"], cFirst: r["ชื่อลูกค้า"], cLast: r["นามสกุลลูกค้า"], policy: r["เลขกรมธรรม์"], plan: r["รหัสแบบประกัน"], sum: r["ทุนประกัน"], main: r["เบี้ยประกันหลัก"], rider: r["เบี้ยเพิ่มเติม"], date: p.date, riders: r["รายการ Rider"], note: r["หมายเหตุ"], recruit: p.recruit, onsite: p.onsite } : { onsite: 1, ...mine } };
 }
 function recMerge(o) {
   const rk = (d) => Math.min(9, ...[...(d.k || "")].map((c) => "AEBCD".indexOf(c))), f = {}, h = {}, fin = (x) => /^\d{8}$/.test(x || "");
@@ -340,7 +341,7 @@ function perfForm() {
   const evs = db.events.filter((e) => mgr() || !e.closed || e.id === o.ev);
   if (!o.ev || !db.ev[o.ev]) return h`${head(L("บันทึกผลงาน", "Record sale"))}<section class="card"><p>${L("กิจกรรมของท่านปิดทั้งหมดแล้ว จึงส่งผลงานไม่ได้", "All your events are closed, so sales can't be submitted.")}</p></section>`;
   const m = recMerge(o), v = m.v, e = db.ev[o.ev], ck = recCheck(o, m), show = o.files.length > 0 || o.id || mgr(), got = o.files.length > 0 || Object.keys(o.old).length > 0;
-  const lk = (t, x) => h`<div class="lk"><span>${t}</span><b>${x}</b></div>`, hint = (k) => got && !mgr() && h` <em>${L("กรอกเอง", "Fill in")}</em>`;
+  const lk = (t, x) => h`<div class="lk"><span>${t}</span><b>${x}</b></div>`, hint = (k) => got && !mgr() && !String(v[k] ?? "").trim() && h` <em>${L("กรอกเอง", "Fill in")}</em>`;
   const fl = (k, t, a = "", type = "text", req = 1) => m.lock[k] ? lk(t, type === "date" ? dt(v[k]) : type === "number" ? nf(v[k]) : v[k]) : h`<label><span>${t}${req ? h` <s>*</s>` : ""}${hint(k)}</span><input data-r="${k}" type="${type}" value="${v[k] ?? ""}" ${new Raw(a)}></label>`;
   const money = 'min="0" step="0.01" inputmode="decimal"', plans = db.plans.filter((x, i, a) => a.findIndex((y) => y[0] === x[0]) === i && (!db.nonEarning.includes(x[0]) || x[0] === v.plan)), pn = (db.plans.find((x) => x[0] === v.plan) || [])[1], rs = String(v.riders || "").split(/\s*\|\s*/), auto = !mgr() && v.date;
   const auto2 = (k, t) => h`<div class="lk au"><span>${t}</span><b data-o="${k}">${nf(v[k], v[k] % 1 ? 2 : 0)}</b></div>`;
