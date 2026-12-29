@@ -63,7 +63,7 @@ const now7 = (ms) => { const n = new Date((ms || Date.now()) + 252e5).toISOStrin
 function prep(raw) {
   const d = { ...raw }, k = ["id", "ev", "plan", "planName", "agent", "fyp", "status", "date", "onsite", "recruit", "riders", "dept", "branch", "self"];
   d.perf = d.perf.map((r) => Object.fromEntries(k.map((x, i) => [x, r[i]])));
-  d.ev = Object.fromEntries(d.events.map((e) => [e.id, e])); d.live = d.perf.filter((p) => p.status !== "ยกเลิก");
+  d.ev = Object.fromEntries(d.events.map((e) => [e.id, e])); d.reqs = (d.reqs || []).map((q) => { const e = d.ev[q["รหัสกิจกรรม"]]; return e ? { ...q, "ศูนย์การค้า": e.place, "ผู้รับผิดชอบ": e.ownerName || q["ผู้รับผิดชอบ"], "ชื่อกิจกรรม": e.name || q["ชื่อกิจกรรม"] } : q; }); d.live = d.perf.filter((p) => p.status !== "ยกเลิก");
   d.sum = {}; d.live.forEach((p) => { const s = d.sum[p.ev] || (d.sum[p.ev] = { fyp: 0, n: 0, ok: 0 }); s.fyp += p.fyp; s.n++; if (p.status === "อนุมัติแล้ว") s.ok += p.fyp; });
   return d;
 }
