@@ -309,8 +309,8 @@ function bannerPic(p) {
 }
 function banner(e) {
   const td = db.today, all = db.promos || [], fl = e ? (e.gift ? flashOf(e.id).filter((p) => td <= p.to) : []) : all.filter((p) => p.flash && p.start <= td && (!p.end || td <= p.end)).map((p) => ({ ...p, from: p.start, to: p.end || "9999-12-31" }));
-  const mains = all.filter((p) => !p.flash && (!p.start || p.start <= td) && (!p.end || td <= p.end) && (!e || inEv(p, e.id))), tr = e ? (e.gift ? tiersOf(e.id) : []) : db.tiers.filter((t) => !t.ev && t.quota > 0).sort((a, b) => a.min - b.min), N = L("บาท", "THB");
-  const list = fl.length ? fl : mains.length ? mains : tr.length ? [{ name: L("ขายถึงเกณฑ์ รับของรางวัล", "Reach the tier, earn the reward"), text: "", row: 0 }] : []; if (!list.length) return "";
+  const mains = all.filter((p) => !p.flash && (!p.start || p.start <= td) && (!p.end || td <= p.end) && (!e || inEv(p, e.id))), own = e ? mains.filter((p) => p.ev) : [], show = own.length ? own : !e || e.gift ? mains : [], tr = e ? (e.gift ? tiersOf(e.id) : []) : db.tiers.filter((t) => !t.ev && t.quota > 0).sort((a, b) => a.min - b.min), N = L("บาท", "THB");
+  const list = fl.length ? fl : show.length ? show : tr.length ? [{ name: L("ขายถึงเกณฑ์ รับของรางวัล", "Reach the tier, earn the reward"), text: "", row: 0 }] : []; if (!list.length) return "";
   const one = (p) => {
     const pic = bannerPic(p), left = p.flash && p.to < "9999" ? days(td, p.to) : null, soon = p.flash && td < p.from, when = !p.flash ? "" : p.days && !e ? `${p.days} ${L("วันแรกของงาน", "first days of each event")}` : dayText(p), cd = soon ? [L("เริ่มอีก", "Starts in"), days(td, p.from), L("วัน", "days")] : left === null || (p.days && !e) ? null : left === 0 ? ["", L("วันนี้", "Today"), L("วันสุดท้าย", "last day")] : [L("เหลืออีก", "Ends in"), left + 1, L("วัน", "days")];
     const won = p.flash && e && p.quota > 0 ? winners(e.id).find((t) => t.level === p.name).won.length : -1, alt = [p.name, p.flash && `${L("รับ", "Get")}${p.gift}`, p.flash && minText(p), when].filter(Boolean).join(" · ");
