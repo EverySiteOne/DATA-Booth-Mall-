@@ -23,11 +23,24 @@ const TH = { sent: "ส่งแล้ว", pending: "ยังไม่ส่�
 const tag = (s) => h`<span class="tag ${/^(อนุมัติแล้ว|เปิด|ใช้งาน|ปิดงาน|โอนแล้ว|sent|Active)$/.test(s) ? "good" : /^(ยกเลิก|ไม่อนุมัติ)$/.test(s) ? "bad" : /^(รอ|pending)/.test(s) ? "warn" : ""}">${lang === "en" ? EN[s] || s : TH[s] || s}</span>`;
 
 /* ── API ── */
+const nap = (ms) => new Promise((r) => setTimeout(r, ms)), META = new WeakMap(), READ = /^(boot|warm|login|sales\.home|doc\.read|agent\.find|perf\.export|survey\.stats|.+\.(get|list))$/;
+async function send(q, ms) {
+  if (window.LOCAL_API) return window.LOCAL_API(q);
+  const c = new AbortController(), t = setTimeout(() => c.abort(), ms);
+  try { return await (await fetch(window.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify(q), signal: c.signal })).json(); } finally { clearTimeout(t); }
+}
+/* เน็ตสะดุดหรือระบบคนเยอะ จะลองใหม่ให้เองสูงสุด 3 ครั้ง คำสั่งบันทึกมีเลขคำขอ ส่งซ้ำแล้วไม่บันทึกซ้ำ */
 async function api(action, data) {
+  const read = READ.test(action), twice = read || !/^(me|user|approve)\./.test(action), q = { action, data, token, rid: read ? undefined : Date.now().toString(36) + "x" + Math.random().toString(36).slice(2, 12).padEnd(8, "0") };
   let r;
-  try { r = await (window.LOCAL_API ? window.LOCAL_API({ action, data, token }) : fetch(window.API_URL, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action, data, token }) }).then((x) => x.json())); }
-  catch (e) { throw new Error(L("เชื่อมต่อระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", "Cannot reach the server. Check your connection and try again.")); }
-  if (r.ok) return r.data;
+  for (let i = 0; ; i++) {
+    r = null; try { r = await send(q, read && action !== "doc.read" ? 45e3 : 15e4); } catch (e) {}
+    if (r && r.code !== "BUSY") break;
+    if (i >= 2 || (!r && (!twice || navigator.onLine === false))) { if (r) break; throw new Error(L("เชื่อมต่อระบบไม่ได้ กรุณาตรวจอินเทอร์เน็ตแล้วลองอีกครั้ง", "Cannot reach the server. Check your connection and try again.")); }
+    if (busy) say(L("ระบบตอบช้า กำลังลองใหม่ให้…", "Slow response, trying again…"), "note");
+    await nap(1000 * (i + 1) + Math.random() * 1200);
+  }
+  if (r.ok) { if (r.data && typeof r.data === "object") META.set(r.data, { at: r.at, old: r.old }); return r.data; }
   if (r.code === "AUTH") { setToken(""); db = null; draw(); }
   if (r.code === "PDPA" && token && !C.pdpa) { C.pdpa = 1; C.rec = null; db = null; snap.clear(); long.set("pdpa", ""); if ($("#dlg").open) $("#dlg").close(); draw(); say(""); }
   throw Object.assign(new Error(r.error), { code: r.code });
@@ -46,7 +59,7 @@ const snap = {
   save() { if (db && C.raw && !db.old && token) { const s = db.sh; this.box().set("snap", JSON.stringify({ u: token.split("|")[0], t: Date.now(), at: db.at, d: { ...C.raw, people: [], reqs: [], refunds: [], notices: [], notis: [] }, sh: s && { info: s.info, follow: s.follow.map((r) => [r[0], r[1], "", "", "", 0, r[6]]), old: 1 } })); } },
   read() { try { const x = JSON.parse(this.box().get("snap") || "null"); if (!x || x.u !== token.split("|")[0] || Date.now() - x.t > 6048e5) return null; const d = prep(x.d); d.today = now7().slice(0, 10); d.at = x.at; d.sh = x.sh || undefined; d.old = 1; return d; } catch (e) { return null; } }
 };
-const now7 = () => { const n = new Date(Date.now() + 252e5).toISOString(); return n.slice(0, 10) + " " + n.slice(11, 19); };
+const now7 = (ms) => { const n = new Date((ms || Date.now()) + 252e5).toISOString(); return n.slice(0, 10) + " " + n.slice(11, 19); };
 function prep(raw) {
   const d = { ...raw }, k = ["id", "ev", "plan", "planName", "agent", "fyp", "status", "date", "onsite", "recruit", "riders", "dept", "branch", "self"];
   d.perf = d.perf.map((r) => Object.fromEntries(k.map((x, i) => [x, r[i]])));
@@ -55,14 +68,25 @@ function prep(raw) {
   return d;
 }
 let seq = 0, done = 0;
-async function load(fresh) {
-  const n = ++seq, tk = token, q = fresh ? { fresh: 1 } : {}, wait = long.get("kind") === "s" ? api("sales.home", q) : null;
+/* สั่งให้ระบบอ่านชีตใหม่พร้อมกัน 4 ชุด (ไม่มีข้อมูลส่งกลับ) */
+const warm = (all) => Promise.all([0, 1, 2, 3].map(async (part) => { for (let i = 0; i < 8; i++) { const r = await api("warm", { part, all }); if (!r.busy) return; await nap(2000); } }));
+async function load(again) {
+  const n = ++seq, tk = token, home = () => api("sales.home", { lite: 1 }).then((x) => x.cold ? api("sales.home", {}) : x); let wait = long.get("kind") === "s" ? api("sales.home", { lite: 1 }) : null;
   if (wait) wait.catch(() => {});
-  const raw = await api("boot", q); if (tk !== token || n < done) return;
-  done = n; pdMark(); C.raw = raw; const d = prep(raw); d.at = now7(); if (db && db.sh) d.sh = db.sh; db = d; snap.save();
-  long.set("kind", d.me.can.event ? "" : "s");
-  if (!d.me.can.event) quiet((wait || api("sales.home", q)).then((x) => { d.sh = x; if (db === d) snap.save(); }).catch((e) => { if (!d.sh) d.shErr = e.message; }).then(() => { if (db === d && page === "home") draw(1); }));
+  let raw = await api("boot", { lite: 1 }); if (raw.cold) { await warm(); raw = await api("boot", {}); } if (tk !== token || n < done) return;
+  done = n; pdMark(); C.raw = raw; C.last = Date.now(); const m = META.get(raw) || {}, d = prep(raw); d.at = now7(m.at); if (db && db.sh) d.sh = db.sh; db = d; snap.save();
+  long.set("kind", d.me.can.event ? "" : "s"); let old = m.old;
+  const sh = d.me.can.event ? null : (wait || home()).then((x) => x.cold ? home() : x).then((x) => { old = old || (META.get(x) || {}).old; if (db === d) { d.sh = x; snap.save(); } }).catch((e) => { if (!d.sh) d.shErr = e.message; }).then(() => { if (db === d && page === "home") draw(1); });
+  if (!again) quiet(Promise.resolve(sh).then(() => { if (old && token === tk) return renew(); }));
 }
+/* วาดหน้าใหม่เมื่อข้อมูลมา ยกเว้นกำลังกรอกฟอร์มอยู่ */
+const calm = () => { if ($("main form:not([hidden]),main [data-r],main [data-re]")) { const s = $(".syn"); if (s && !C.syn) s.remove(); } else draw(1); };
+/* ข้อมูลที่โชว์เก่ากว่า 5 นาที: อัปเดตเบื้องหลังแล้วโชว์ของใหม่ */
+function renew(all) { if (C.syn) return C.syn; const go = async () => { await nap(0); if (!all) calm(); try { await warm(all); await load(1); } finally { C.syn = null; if (!all) calm(); } }; return (C.syn = go()); }
+/* หลังบันทึก: แก้ข้อมูลที่หน้าจอทันที แล้วค่อยโหลดของจริงตามหลัง */
+const patch = (fn) => { if (!C.raw || !db || db.old) return false; fn(C.raw); const d = prep(C.raw); d.at = db.at; d.sh = db.sh; db = d; done = ++seq; snap.save(); return true; };
+const later = () => quiet(load().then(calm));
+document.addEventListener("visibilitychange", () => { if (!document.hidden && token && db && !busy && !C.syn && Date.now() - (C.last || 0) > 3e5) later(); });
 const sumOf = (id) => db.sum[id] || { fyp: 0, n: 0, ok: 0 };
 const group = (rows, key) => { const m = new Map(); rows.forEach((r) => { const k = key(r) || "–", x = m.get(k) || { k, fyp: 0, n: 0 }; x.fyp += r.fyp; x.n++; m.set(k, x); }); return [...m.values()].sort((a, b) => b.fyp - a.fyp); };
 const pct = (a, b) => b ? a / b * 100 : 0;
@@ -289,11 +313,11 @@ function xlsx(rows, name = "EverySite", more = []) {
   const size = dir.reduce((a, x) => a + x.length, 0); return new Blob([...parts, ...dir, le([[0x06054b50, 4], [0, 2], [0, 2], [files.length, 2], [files.length, 2], [size, 4], [off, 4], [0, 2]])], { type: ct + "sheet" });
 }
 async function posterBlob(p, tab = "Reward_Poster", field) {
-  const key = `${field ? "banner" : "poster"}-${encodeURIComponent(p.id)}-${p.row}-${db.today}`, c = window.caches && location.protocol === "https:" ? await caches.open("es1").catch(() => null) : null, hit = c && await c.match(key).catch(() => null);
-  if (hit) return hit.blob();
-  const r = await api("file.get", { tab, row: p.row, field }), b = new Blob([Uint8Array.from(atob(r.data), (x) => x.charCodeAt(0))], { type: r.type });
-  if (c && token) c.put(key, new Response(b)).catch(() => {});
-  return b;
+  const key = `${field ? "banner" : "poster"}-${encodeURIComponent(p.id)}-${p.row}`, day = db.today, c = window.caches && location.protocol === "https:" ? await caches.open("es1").catch(() => null) : null, hit = c && await c.match(key).catch(() => null);
+  const get = async () => { const r = await api("file.get", { tab, row: p.row, field }), b = new Blob([Uint8Array.from(atob(r.data), (x) => x.charCodeAt(0))], { type: r.type }); if (c && token) c.put(key, new Response(b, { headers: { "Content-Type": r.type, "x-day": day } })).catch(() => {}); return b; };
+  if (!hit) return get();
+  if (hit.headers.get("x-day") !== day) quiet(nap(4000).then(get)); // รูปของวันก่อนโชว์ได้ทันที แล้วโหลดใหม่ไว้ใช้ครั้งหน้า
+  return hit.blob();
 }
 function posterOf(e) {
   const p = db.posters.filter((d) => d.ev === e.id).pop(); if (!p) return null;
@@ -483,7 +507,7 @@ const giftWhy = (x) => x.why === "plan" ? L("แบบประกันนี�
 const agentSub = (x) => [x.code, x.dept && `${/^\d+$/.test(x.dept) ? L("ฝ่าย ", "Div. ") : ""}${x.dept}`, x.branch].filter(Boolean).join(" · ");
 function confirmForm(e) {
   const c = db.confirms.filter((x) => x.ev === e.id && x.status === "ใช้งาน").pop();
-  if (!C.rw || C.rw.ev !== e.id) { const me = C.rw = { ev: e.id }; quiet(api("reward.get", { ev: e.id }).then((d) => { me.d = d; }).catch((x) => { me.err = x.message; }).then(() => { if (C.rw === me && page === "rewards" && arg === e.id) draw(1); })); }
+  if (!C.rw || C.rw.ev !== e.id) { const me = C.rw = { ev: e.id, fresh: C.rwf }; C.rwf = 0; quiet(api("reward.get", { ev: e.id, fresh: me.fresh }).then((d) => { me.d = d; }).catch((x) => { me.err = x.message; }).then(() => { if (C.rw === me && page === "rewards" && arg === e.id) draw(1); })); }
   const d = C.rw.d, sub = [e.id, range(e.start, e.end), e.ownerName].filter(Boolean).join(" · "), N = lang === "th" ? "บาท" : "THB", pcs = L("ชิ้น", "pcs");
   if (!d) return h`${head(evPlace(e), sub, back("rewards"))}<section class="card">${C.rw.err ? h`<p class="err">${C.rw.err}</p>` : h`<p class="empty">${L("กำลังโหลดรายชื่อ…", "Loading names…")}</p>`}</section>`;
   const ts = [...d.tiers].reverse(), win = d.list.filter((x) => x.level), miss = d.list.filter((x) => !x.level), ppl = giftPeople(d), pls = giftPlans(d), tab = f("rw").tab || "p", cw = win.filter((x) => !x.dup).length, base = d.tiers.filter((t) => !t.flash), low = d.cases - new Set(d.list.map((x) => x.id)).size, df = c ? recDiff(c, d.tiers) : null, wf = win.reduce((a, x) => a + (x.dup ? 0 : x.fyp), 0), nm = Object.fromEntries(ts.map((t) => [t.level, t.name]));
@@ -588,7 +612,7 @@ function shell(body) {
   const item = ([k, t, i, c]) => h`<button data-go="${k}" class="${now === k ? "on" : ""}" ${now === k ? new Raw('aria-current="page"') : ""}><span class="ic">${ico(i)}</span>${t}${c > 0 && h`<span class="pill">${c}</span>`}</button>`, th = /^[เ-ไ]/;
   return h`<div class="shell"><nav class="side" aria-label="${L("เมนูหลัก", "Main menu")}"><div class="brand"><i>${ico("star")}</i><span>EverySite One<small>Thai Life Insurance</small></span></div>${main.map(item)}${rest.length > 0 && h`<details ${rest.some((x) => x[0] === now) || C.more ? new Raw("open") : ""}><summary><span class="ic">${ico("more")}</span>${L("เมนูอื่น", "More")}</summary>${rest.map(item)}</details>`}<div class="gap"></div><div class="end"><button data-act="logout"><span class="ic">${ico("out")}</span>${L("ออกจากระบบ", "Sign out")}</button></div></nav>
   <div style="min-width:0"><header class="tbar"><button class="icb mb" data-act="nav" aria-label="${L("เมนู", "Menu")}">${ico("menu")}</button><button class="icb" data-act="lang" aria-label="${lang === "th" ? "English" : "ภาษาไทย"}" title="${lang === "th" ? "English" : "ภาษาไทย"}">${ico("lang")}</button><button class="icb" data-act="theme" aria-label="${L("สลับหน้าจอสว่างหรือมืด", "Switch light or dark theme")}">${ico(dark() ? "moon" : "sun")}</button><button class="icb ${un ? "dot" : ""}" data-go="notis" aria-label="${L("การแจ้งเตือน", "Notifications")} ${un}">${ico("bell")}</button><button class="usr" data-go="me"><i>${n.slice(0, 2).map((x) => (th.test(x) ? x[1] : x[0]) || "")}</i><span><b>${L("สวัสดี คุณ", "Hello, ")}${db.me.name}</b><small>${[db.me.position, db.me.branch].filter(Boolean).join(" · ")}</small></span></button></header>
-  <main>${window.DEMO && h`<p class="note nop" style="margin-bottom:16px">${window.DEMO}</p>`}${body}</main>${db.old && h`<p class="syn nop" role="status">${L("กำลังอัปเดตข้อมูลล่าสุด…", "Updating to the latest data…")}</p>`}${!mgr() && h`<button class="ast nop" data-act="help" aria-label="EverySite Assistant" title="EverySite Assistant"><img src="assistant.png" alt=""></button>`}</div></div>`;
+  <main>${window.DEMO && h`<p class="note nop" style="margin-bottom:16px">${window.DEMO}</p>`}${body}</main>${(db.old || C.syn) && h`<p class="syn nop" role="status">${L("กำลังอัปเดตข้อมูลล่าสุด…", "Updating to the latest data…")}</p>`}${!mgr() && h`<button class="ast nop" data-act="help" aria-label="EverySite Assistant" title="EverySite Assistant"><img src="assistant.png" alt=""></button>`}</div></div>`;
 }
 function draw(keep) {
   document.documentElement.lang = lang;
@@ -607,7 +631,7 @@ function draw(keep) {
   const allowed = menu().some((x) => x[0].split(":")[0] === page); if (!allowed) { page = "home"; arg = ""; }
   const a = document.activeElement, fk = a && a.dataset && a.dataset.f, pos = fk && a.selectionStart, y = $(".side") ? $(".side").scrollTop : 0;
   if ($(".side details")) C.more = $(".side details").open;
-  app.innerHTML = val(shell(db.old && page !== "home" ? head(L("กำลังโหลดข้อมูลล่าสุด…", "Loading the latest data…")) : P[page]()));
+  app.innerHTML = val(shell(db.old && page !== "home" && (arg || !/^(perf|rewards|docs|teams|survey|me|help)$/.test(page)) ? head(L("กำลังโหลดข้อมูลล่าสุด…", "Loading the latest data…")) : P[page]()));
   $(".side").scrollTop = y; if (fk) { const e = $(`[data-f="${fk}"]`); if (e) { e.focus(); try { e.setSelectionRange(pos, pos); } catch (x) {} } } else if (!keep) window.scrollTo(0, 0);
   const cv = $("canvas.sig"); if (cv) { sign(cv); ["by", "pos"].forEach((k) => cv.closest("form")[k].oninput = (e) => $(`[data-sg=${k}]`).textContent = e.target.value); }
   if (C.fol && $("#dlg").open) followDlg();
@@ -674,7 +698,7 @@ const A = {
   theme() { const on = !dark(); document.documentElement.classList.toggle("dark", on); long.set("theme", on ? "dark" : ""); draw(1); },
   rwTab(v) { f("rw").tab = v; document.querySelectorAll("[data-rwt]").forEach((x) => x.hidden = x.dataset.rwt !== v); document.querySelectorAll(".seg button").forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); }); },
   rwSt(v) { Object.assign(f("rewards"), { st: v, pg: 0 }); draw(1); },
-  rwNew() { C.rw = null; draw(1); },
+  rwNew() { C.rw = null; C.rwf = 1; draw(1); },
   slide(v) { const t = $(".pbs"); t.scrollTo({ left: v * t.clientWidth, behavior: "smooth" }); },
   banner(v) { dlg(L("โปรโมชัน", "Promotion"), "", h`<img src="${v}" alt="" style="width:100%;display:block;border-radius:12px">`); },
 xlsGift() {
@@ -706,14 +730,14 @@ xlsGift() {
   eye() { const i = $("[name=password]"), b = $(".eye"), on = i.type === "password"; i.type = on ? "text" : "password"; b.setAttribute("aria-pressed", on); b.setAttribute("aria-label", on ? L("ซ่อนรหัสผ่าน", "Hide password") : L("แสดงรหัสผ่าน", "Show password")); },
   forgot() { say(L("กรุณาติดต่อผู้ดูแลระบบเพื่อขอรหัสผ่านใหม่", "Please contact your administrator for a new password."), "note"); },
   lang() { lang = lang === "th" ? "en" : "th"; store.set("lang", lang); draw(); }, logout() { if ($("#dlg").open) $("#dlg").close(); setToken(""); db = null; C.pdpa = 0; for (const k of ["users", "tab", "sv", "d", "rf", "so", "pw", "cacheKey", "report", "poster", "more", "rec", "th", "thj"]) C[k] = null; for (const k in F) delete F[k]; box = {}; page = "home"; arg = ""; draw(); }, nav() { app.classList.toggle("nav"); },
-  refresh: () => run(() => load(1), L("อัปเดตข้อมูลแล้ว", "Data refreshed")).then(() => draw(1)), print() { window.print(); }, pend(v) { F.perf = { st: v || "รออนุมัติ" }; go("perf"); },
+  refresh: () => run(() => db ? renew(1) : load(), L("อัปเดตข้อมูลแล้ว", "Data refreshed")).then(() => draw(1)), print() { window.print(); }, pend(v) { F.perf = { st: v || "รออนุมัติ" }; go("perf"); },
   pg(v) { const [p, d] = v.split("."); f(p).pg = Math.max(0, (f(p).pg || 0) + +d); draw(); }, tab(v) { f("settings").tab = v; arg = ""; draw(); }, clearSig() { const c = $("canvas.sig"); c.getContext("2d").clearRect(0, 0, c.width, c.height); c.inked = false; c.classList.remove("on"); },
   pickPage() { document.querySelectorAll("[data-pick]").forEach((c) => box[c.dataset.pick] = 1); draw(1); },
-  async status(v) { const ids = Object.keys(box), reason = $("#why").value; if (v === "ยกเลิก" && !reason.trim()) return say(L("กรุณาใส่เหตุผลที่ยกเลิก", "Enter a reason for cancelling"), "err"); await run(async () => { for (let i = 0; i < ids.length; i += 100) await api("perf.status", { ids: ids.slice(i, i + 100), status: v, reason }); box = {}; C.d = null; await load(); }, L("เปลี่ยนสถานะแล้ว", "Status updated")); draw(1); },
+  async status(v) { const ids = Object.keys(box), reason = $("#why").value; if (v === "ยกเลิก" && !reason.trim()) return say(L("กรุณาใส่เหตุผลที่ยกเลิก", "Enter a reason for cancelling"), "err"); await run(async () => { for (let i = 0; i < ids.length; i += 100) await api("perf.status", { ids: ids.slice(i, i + 100), status: v, reason }); box = {}; C.d = null; if (patch((w) => w.perf.forEach((r) => { if (ids.includes(r[0])) r[6] = v; }))) later(); else await load(); }, L("เปลี่ยนสถานะแล้ว", "Status updated")); draw(1); },
   async file(v) { const [tab, row, field] = v.split("|"); await run(async () => { const r = await api("file.get", { tab, row, field }), b = Uint8Array.from(atob(r.data), (c) => c.charCodeAt(0)); save(r.name, new Blob([b], { type: r.type })); }, L("ดาวน์โหลดไฟล์แล้ว", "File downloaded")); },
   async xlsPerf() { const o = f("perf"), q = (o.q || "").toLowerCase(), oned = (id) => db.perf.find((p) => p.id === id) || {}; await run(async () => { const all = await api("perf.export", {}), rows = all.filter((r) => (!o.ev || r.ev === o.ev) && (!o.st || r.status === o.st) && (!o.kind || String(oned(r.id).onsite) === o.kind) && (!q || (r.id + r.agent + r.plan + r.policy + r.cust).toLowerCase().includes(q))).sort((a, b) => (a.keyedAt || "").localeCompare(b.keyedAt || "")); const head = ["คิว", "รหัสตัวแทน", "ฝ่ายขาย", "ลูกค้า", "แบบประกัน", "เลขกรมธรรม์", "ทุนประกัน", "เบี้ยประกันหลัก", "เบี้ยเพิ่มเติม", "เบี้ยรวม", "เบี้ยเครดิต (FYP)", "รายการ Rider", "สถานะเคส", "วันที่ส่งเคส", "วันที่คีย์ผลงาน", "กิจกรรม"]; save(`everysite-sales-${db.today}.xlsx`, xlsx([head, ...rows.map((r, i) => [i + 1, r.agentCode, r.agent, r.cust, r.plan, r.policy, r.sum, r.main, r.rider, r.total, r.fyp, r.riders, r.status, dt(r.caseDate), r.keyedAt ? dtm(r.keyedAt) : "", r.ev])])); }, L("ดาวน์โหลด Excel แล้ว", "Excel downloaded")); },
   perfDel(v) { const p = db.perf.find((x) => x.id === v) || {}; dlg(L("ลบผลงานนี้ถาวร?", "Permanently delete this record?"), L("ลบออกจากชีตทันที กู้คืนไม่ได้ และตัดออกจากยอดและสิทธิ์รางวัล", "It is removed from the sheet right away, can't be restored, and no longer counts towards totals or rewards"), h`<p style="margin-bottom:12px"><b>${p.agent || v}</b> · ${p.planName || ""} · ${L("เบี้ยเครดิต", "Credit premium")} ${nf(p.fyp || 0)}</p><label style="display:grid;gap:6px">${L("เหตุผล (ถ้ามี)", "Reason (optional)")}<input id="delwhy" autocomplete="off" style="width:100%"></label><div class="row" style="margin-top:16px;justify-content:flex-end;gap:8px"><button class="btn" data-act="xclose">${L("ไม่ลบ", "Keep it")}</button><button class="btn del p" data-act="perfDelOk" data-v="${v}">${ico("trash")}${L("ลบถาวร", "Delete permanently")}</button></div>`); },
-  async perfDelOk(v) { const reason = ($("#delwhy") || {}).value || ""; $("#dlg").close(); await run(async () => { await api("perf.del", { id: v, reason }); C.d = null; box = {}; await load(); }); go("perf"); say(L("ลบผลงานออกจากชีตแล้ว", "Record deleted from the sheet")); },
+  async perfDelOk(v) { const reason = ($("#delwhy") || {}).value || ""; $("#dlg").close(); await run(async () => { await api("perf.del", { id: v, reason }); C.d = null; C.rw = null; box = {}; if (patch((w) => { w.perf = w.perf.filter((r) => r[0] !== v); })) later(); else await load(); }); go("perf"); say(L("ลบผลงานออกจากชีตแล้ว", "Record deleted from the sheet")); },
   csvReport() { csv("everysite-report.csv", C.report); },
   async copyNotice(v) { const n = db.notices.find((x) => x["รหัสแจ้งเตือน"] === v), t = `เรียน ${n["ชื่อผู้รับ"]}\n\nแจ้งกำหนดการออกบูธ\n${n["ชื่อกิจกรรม"]}\nจังหวัด: ${n["จังหวัด"]}\nวันที่: ${n["วันที่เริ่ม"]} – ${n["วันที่สิ้นสุด"]} (${n["จำนวนวัน"]} วัน)\nเป้าหมายผลงาน: ${nf(n["เป้าหมายผลงาน"])} บาท${n["หมายเหตุ"] ? "\nหมายเหตุ: " + n["หมายเหตุ"] : ""}`; try { await navigator.clipboard.writeText(t); say(L("คัดลอกข้อความแล้ว", "Message copied")); } catch (e) { say(t, "note"); } },
   async noticeSent(v) { await run(async () => { await api("notice.sent", { id: v }); await load(); }, L("บันทึกแล้ว", "Saved")); draw(1); },
@@ -725,10 +749,12 @@ const S = {
   async perf() {
     const o = C.rec, m = recMerge(o), v = m.v, bad = recCheck(o, m).filter((x) => /bad|wait/.test(x[0])); if (bad.length) { popup(L("ยังบันทึกไม่ได้ กรุณาแก้ให้ครบก่อน", "Can't save yet — please fix these first"), bad.map((x) => x[1])); return false; }
     const r = await api("perf.save", { id: o.id, ev: o.ev, refs: o.files.filter((x) => x.ref).map((x) => x.ref), ...Object.fromEntries(["agentCode", "agentName", "dept", "branch", "cTitle", "cFirst", "cLast", "policy", "plan", "date", "riders", "note"].map((k) => [k, String(v[k] ?? "").trim()])), sum: num(v.sum), main: num(v.main), rider: num(v.rider), fyp: num(v.fyp), onsite: +v.onsite ? "1" : "", recruit: +v.recruit ? "1" : "" });
-    const edited = !!o.id, review = r.status === "รอตรวจสอบ", approved = r.status === "อนุมัติแล้ว"; C.d = null; C.rec = null; await load(); go("perf:" + r.id);
+    const edited = !!o.id, review = r.status === "รอตรวจสอบ", approved = r.status === "อนุมัติแล้ว"; C.d = null; C.rec = null; C.rw = null;
+    if (r.row && patch((w) => { const i = w.perf.findIndex((x) => x[0] === r.id); if (i < 0) w.perf.push(r.row); else w.perf[i] = r.row; })) { if (db.sh) db.sh = { ...db.sh, info: { ...db.sh.info, [r.id]: [r.at, String(v.agentCode ?? "").trim()] } }; later(); } else await load();
+    go("perf:" + r.id);
     setTimeout(() => popup(edited ? L("บันทึกทับเรียบร้อยแล้ว", "Saved over successfully") : L("บันทึกเรียบร้อยแล้ว", "Saved successfully"), [review ? L("รายการนี้จะขึ้น “รอตรวจสอบ” ให้ผู้ดูแลดูก่อน", "This record is marked “In review” for an administrator to check.") : approved ? L("สถานะกรมธรรม์: อนุมัติแล้ว", "Policy status: Approved") : L("สถานะกรมธรรม์: รออนุมัติ", "Policy status: Pending"), L("ดูรายละเอียดได้ที่เมนู “ผลงานของฉัน”", "You can see it under the “My sales” menu.")], true, mgr() ? "perf" : "perf", L("ไปผลงานของฉัน", "Go to My sales")), 60);
   },
-  async survey(d) { await api("survey.save", d); C.cacheKey = ""; await load(); go("survey"); },
+  async survey(d) { await api("survey.save", d); C.cacheKey = ""; if (patch((w) => { w.surveys[d.ev] = (w.surveys[d.ev] || 0) + 1; })) later(); else await load(); go("survey"); },
   async confirm(d) { const c = $("canvas.sig"); if (!c.inked) throw new Error(L("กรุณาเซ็นชื่อก่อนยืนยัน", "Please sign first")); d.signature = sigFit(c); await api("confirm.save", d).catch((e) => { if (e.code === "CHANGED") A.rwNew(); throw e; }); C.rw = null; await load(); go("rewards:" + d.ev); },
   async req(d, fm, by) { const n = [...fm.querySelectorAll("[data-item=name]")], q = [...fm.querySelectorAll("[data-item=quantity]")]; d.items = n.map((x, i) => ({ name: x.value, quantity: q[i].value, unit: "ชิ้น" })); d.send = by !== "draft"; await api("req.save", d); await load(); go("reqs"); },
   async refund(d, fm) { for (const k of ["slip", "book", "photo"]) { const x = fm[k] && fm[k].files[0]; d[k] = x ? await readFile(x) : null; } await api("refund.save", d); C.rf = null; await load(); go("refunds"); },
@@ -750,5 +776,6 @@ document.addEventListener("drop", (e) => { if ($(".drop")) { e.preventDefault();
 document.addEventListener("change", (e) => { const t = e.target; if (t.dataset.pd) return pdSync(); if ("rf" in t.dataset) return recAdd(t.files); if ("re" in t.dataset) { C.rec.ev = t.value; return draw(1); } if (t.dataset.r === "agentCode" && t.value.trim().length > 5) { const o = C.rec, c = t.value.trim(); quiet(api("agent.find", { code: c }).then((a) => { if (C.rec === o && a.code) { o.agent = a; draw(1); } })); return; } if (t.dataset.r || t.dataset.rd) return; if (e.target.dataset && e.target.dataset.pick) { e.target.checked ? box[e.target.dataset.pick] = 1 : delete box[e.target.dataset.pick]; draw(1); } else if (e.target.type !== "search") filt(e); });
 window.addEventListener("hashchange", () => draw());
 if (token && !location.hash.startsWith("#approve=") && long.get("pdpa") === token.split("|")[0] + "|" + PDPA_VER) db = snap.read();
-draw(); if (token && !location.hash.startsWith("#approve=")) load().then(() => draw(1)).catch(bootErr);
+draw(); if (!token && !location.hash.startsWith("#approve=")) quiet(warm()); // เตรียมข้อมูลระหว่างพิมพ์รหัสผ่าน
+if (token && !location.hash.startsWith("#approve=")) load().then(() => draw(1)).catch(bootErr);
 })();
