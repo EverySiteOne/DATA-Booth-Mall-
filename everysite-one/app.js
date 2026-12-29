@@ -626,7 +626,8 @@ function menu() {
   return [home, ev, ["perf", L("ผลงาน", "Sales"), "bars"], sv, rw(L("รับของรางวัล", "Rewards")), rq, rf, tm, dc, c.event && ["notices", L("แจ้งออกบูธ", "Booth notices"), "bell"], c.report && ["reports", L("รายงาน", "Reports"), "chart"], c.user && ["users", L("ผู้ใช้งาน", "Users"), "user"], c.setting && ["settings", L("ตั้งค่า", "Settings"), "cog"], nt, ["me", L("บัญชีของฉัน", "My account"), "user"], hp].filter(Boolean);
 }
 const dark = () => document.documentElement.classList.contains("dark");
-if (long.get("theme") === "dark") document.documentElement.classList.add("dark");
+/* เริ่มที่โหมดสว่างทุกคน จะมืดเมื่อกดเปลี่ยนเองเท่านั้น (ค่าเก่าในช่อง theme ถูกล้าง) */
+long.set("theme", ""); if (long.get("look") === "dark") document.documentElement.classList.add("dark");
 const WAVE = new Raw('<svg class="wv" viewBox="0 0 248 260" preserveAspectRatio="none" aria-hidden="true"><path d="M0 150C60 175 110 120 160 96s66-34 88-60v224H0z" fill="#4aa3ff" opacity=".16"/><path d="M0 190c56 14 96-24 142-52s78-36 106-66v188H0z" fill="#7cc4ff" opacity=".16"/><path d="M0 206c62 10 104-22 150-48s70-26 98-50" fill="none" stroke="#bfe3ff" stroke-width="1.500" opacity=".55"/></svg>'), SKY = new Raw('<svg class="sky" viewBox="0 0 1200 170" preserveAspectRatio="none" aria-hidden="true"><path d="M0 120c140-10 190-96 330-96s170 110 300 100 150-64 270-60 170 60 300 40v66H0z" fill="#9cc3ff" opacity=".22"/><path d="M0 164c190 6 270-70 410-78s150 70 290 60 180-90 300-84 120 50 200 44v64H0z" fill="#7fb0ff" opacity=".2"/></svg>');
 function shell(body) {
   const m = menu(), cut = m.findIndex((x) => x[0] === "-"), main = cut < 0 ? m : m.slice(0, cut), rest = cut < 0 ? [] : m.slice(cut + 1), now = page === "perf" && arg === "new" && !mgr() ? "perf:new" : page, un = db.notis.filter((n) => !n.read).length, n = db.me.name.split(" ");
@@ -726,7 +727,7 @@ const A = {
   async pdOutOk() { $("#dlg").close(); await run(() => api("pdpa.withdraw", { lang, ua: navigator.userAgent })); long.set("pdpa", ""); A.logout(); say(L("ถอนความยินยอมแล้ว และออกจากระบบให้แล้ว", "Consent withdrawn. You are signed out.")); },
   popClose() { const p = $("#pop"); if (p) p.remove(); },
   recDel(v) { C.rec.files.splice(+v, 1); draw(1); }, recEv(v) { C.rec.ev = v; draw(1); }, recCancel() { const id = C.rec && C.rec.id; C.rec = null; go(id ? "perf:" + id : mgr() ? "perf" : "home"); },
-  theme() { const on = !dark(); document.documentElement.classList.toggle("dark", on); long.set("theme", on ? "dark" : ""); draw(1); },
+  theme() { const on = !dark(); document.documentElement.classList.toggle("dark", on); long.set("look", on ? "dark" : ""); draw(1); },
   rwTab(v) { f("rw").tab = v; document.querySelectorAll("[data-rwt]").forEach((x) => x.hidden = x.dataset.rwt !== v); document.querySelectorAll(".seg button").forEach((b) => { b.classList.toggle("on", b.dataset.v === v); b.setAttribute("aria-pressed", b.dataset.v === v); }); },
   rwSt(v) { Object.assign(f("rewards"), { st: v, pg: 0 }); draw(1); },
   rwNew() { C.rw = null; C.rwf = 1; draw(1); },
