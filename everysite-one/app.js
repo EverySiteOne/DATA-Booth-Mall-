@@ -110,10 +110,12 @@ function winners(id) {
   return use;
 }
 /* เทียบใบรับที่เซ็นไว้กับสิทธิ์ตอนนี้: need = มีของที่ต้องรับเพิ่มหรือเปลี่ยนชนิด, over = ใบเดิมมากกว่าสิทธิ์ */
+// 11 งานที่รับของไปเกินเกณฑ์ใหม่ อนุมัติให้ปล่อยผ่านแล้ว (29 ธ.ค. 2569) จึงไม่ต้องขึ้นป้ายเกินสิทธิ์
+const OVER_OK = new Set(["007", "014", "015", "018", "019", "030", "032", "033", "038", "041", "050"].map((n) => "EV2026" + n));
 function recDiff(c, ts) {
   const was = c.items ? Object.fromEntries(c.items.split(" | ").map((x) => { const i = x.lastIndexOf(" "); return [x.slice(0, i), +x.slice(i + 1) || 0]; })) : {}, rows = ts.map((t) => ({ name: t.name, was: c.items ? was[t.name] || 0 : { Silver: c.silver, Gold: c.gold }[t.level] || 0, now: t.earned }));
   if (c.items) Object.keys(was).filter((n) => was[n] && !ts.some((t) => t.name === n)).forEach((n) => rows.push({ name: n, was: was[n], now: 0 }));
-  const ch = rows.filter((r) => r.was !== r.now); return { rows: ch, need: ch.some((r) => r.now > r.was), over: ch.length > 0 && ch.every((r) => r.now < r.was) };
+  const ch = rows.filter((r) => r.was !== r.now); return { rows: ch, need: ch.some((r) => r.now > r.was), over: ch.length > 0 && !OVER_OK.has(c.ev) && ch.every((r) => r.now < r.was) };
 }
 const diffText = (x) => x.rows.map((r) => `${r.name} ${r.was} → ${r.now}`).join(" · ");
 const rewardOf = (id) => winners(id).map((t) => ({ ...t, earned: t.won.length }));
