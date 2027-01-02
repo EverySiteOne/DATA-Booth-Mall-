@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>คู่มือผู้ดูแลระบบ EverySite One</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="logo.png">
+<style>
+@font-face{font-family:Sarabun;font-weight:400;src:url(vendor/sarabun-thai-400-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Sarabun;font-weight:400;src:url(vendor/sarabun-latin-400-normal.woff2) format("woff2")}
+@font-face{font-family:Sarabun;font-weight:700;src:url(vendor/sarabun-thai-700-normal.woff2) format("woff2");unicode-range:U+0E00-0E7F}
+@font-face{font-family:Sarabun;font-weight:700;src:url(vendor/sarabun-latin-700-normal.woff2) format("woff2")}
+:root{--ink:#14203a;--mut:#56627a;--line:#dbe4f2;--blue:#0b4fd6;--navy:#0a2f8a;--soft:#eef4ff}
+*{box-sizing:border-box}html{scroll-padding-top:20px}
+body{margin:0;font:16.5px/1.7 Sarabun,Tahoma,sans-serif;color:var(--ink);background:#fff}
+a{color:var(--blue)}h1,h2,h3,p,ol,ul{margin:0}
+.top{background:var(--navy);color:#fff;padding:30px 0 34px}
+.top .w,.lay{max-width:1240px;margin:0 auto;padding:0 24px}
+.top img{width:50px;height:50px;border-radius:12px;display:block;margin-bottom:12px}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.3}.top p{opacity:.9;max-width:40em;margin-top:4px}
+.cta{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.cta a,.cta button{font:700 16px Sarabun,Tahoma,sans-serif;border-radius:999px;padding:9px 20px;text-decoration:none;background:#fff;color:var(--navy);border:1px solid #fff;cursor:pointer}
+.cta a+a,.cta button{background:none;color:#fff;border-color:rgba(255,255,255,.55)}
+.lay{display:grid;grid-template-columns:216px minmax(0,1fr);gap:48px;align-items:start}
+nav{position:sticky;top:0;max-height:100vh;overflow:auto;padding:30px 0}
+nav a{display:block;text-decoration:none;color:var(--ink);font-size:15px;padding:5px 12px;border-radius:10px}
+nav a:hover,nav a:focus-visible{background:var(--soft);color:var(--blue)}nav a.on{background:var(--soft);color:var(--blue);font-weight:700}
+section{padding:38px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+h2{font-size:clamp(22px,3vw,28px);line-height:1.4;margin-bottom:4px}h3{font-size:18px;margin:26px 0 8px}
+.lead{color:var(--mut);margin-bottom:16px;max-width:44em}
+ol.s{list-style:none;padding:0;counter-reset:n;display:grid;gap:11px;max-width:46em}
+ol.s>li{counter-increment:n;position:relative;padding-left:42px;min-height:29px}
+ol.s>li:before{content:counter(n);position:absolute;left:0;top:0;width:28px;height:28px;border-radius:50%;background:var(--blue);color:#fff;font-weight:700;font-size:14px;display:grid;place-items:center}
+ol.s small{display:block;color:var(--mut);font-size:15px}
+.plain{padding-left:1.2em;display:grid;gap:6px;max-width:46em}
+figure{margin:20px 0 0}figure img{width:100%;height:auto;display:block;border:1px solid var(--line);border-radius:14px}
+figure.d{max-width:720px}figcaption{font-size:14px;color:var(--mut);margin-top:6px}
+.tip{background:#fff7dc;border-radius:14px;padding:12px 18px;margin-top:18px;max-width:46em}.tip b{display:block}
+.sc{overflow-x:auto}.t{width:100%;border-collapse:collapse;margin-top:4px;min-width:520px}
+.t th,.t td{text-align:left;padding:9px 14px 9px 0;border-bottom:1px solid var(--line);vertical-align:top}
+.t th{font-size:15px;color:var(--mut)}.t td:first-child{font-weight:700}
+details{border-bottom:1px solid var(--line);max-width:50em}summary{cursor:pointer;font-weight:700;padding:12px 0}details p{padding:0 0 14px;color:#2c3a55}
+footer{padding:30px 0 60px;color:var(--mut)}footer .w{max-width:1240px;margin:0 auto;padding:0 24px}
+@media(max-width:900px){body{font-size:16px}.t{min-width:0;display:block}.t tbody,.t tr,.t td{display:block}.t tr:first-child{display:none}.t tr{padding:10px 0;border-bottom:1px solid var(--line)}.t td{border:0;padding:0}html{scroll-padding-top:64px}.lay{display:block;padding:0 18px}nav{background:#fff;display:flex;gap:2px;margin:0 -18px;padding-left:12px!important;padding:8px 0;border-bottom:1px solid var(--line);z-index:3;scrollbar-width:none}nav a{white-space:nowrap}section{padding:30px 0}}
+@media print{nav,.cta{display:none}.lay{display:block;padding:0}.top{background:none;color:#000;padding:0}section{padding:16px 0}figure,ol.s>li,tr{break-inside:avoid}figure img{max-height:120mm;width:auto;max-width:100%}}
+</style>
+</head>
+<body>
+<header class="top"><div class="w"><img src="logo.png" alt="Every Site">
+<h1>คู่มือผู้ดูแลระบบ EverySite One</h1>
+<p>วิธีใช้ทุกเมนูของผู้ดูแล เรียงตามลำดับงานจริง ตั้งแต่เพิ่มบูธจนคืนเงินการันตี</p>
+<div class="cta"><a href="./">เข้าสู่ระบบ</a><a href="guide.html">คู่มือฝ่ายขาย</a><button type="button" onclick="print()">พิมพ์ / บันทึก PDF</button></div></div></header>
+<div class="lay">
+<nav aria-label="หัวข้อ"><a href="#start">งานที่ต้องทำแต่ละช่วง</a><a href="#home">หน้าหลัก</a><a href="#events">กิจกรรมและปฏิทิน</a><a href="#docs">สไลด์และโปสเตอร์</a><a href="#notices">แจ้งออกบูธ</a><a href="#perf">ตรวจเคสและผลงาน</a><a href="#it">ตรวจกับไอที</a><a href="#survey">แบบสอบถาม</a><a href="#rewards">รับของรางวัล</a><a href="#reqs">เบิกของพรีเมียม</a><a href="#refunds">รับ - คืนเงินการันตี</a><a href="#teams">แข่งขันระหว่างทีม</a><a href="#reports">รายงานและสรุป</a><a href="#users">ผู้ใช้งานและตั้งค่า</a><a href="#sheet">ใช้งานชีต</a><a href="#faq">ปัญหาที่พบบ่อย</a></nav>
+<main>
+<section id="start"><h2>งานที่ต้องทำแต่ละช่วง</h2><p class="lead">ใช้เป็นรายการตรวจของแต่ละบูธ รายละเอียดอยู่ในหัวข้อถัดไป</p>
+<div class="sc"><table class="t"><tr><th>ช่วง</th><th>สิ่งที่ต้องทำ</th><th>เมนู</th></tr>
+<tr><td>ได้งานใหม่</td><td>เพิ่มกิจกรรมและเลือกทีม</td><td><a href="#events">กิจกรรม</a></td></tr>
+<tr><td>ก่อนออกบูธ</td><td>สร้างสไลด์และโปสเตอร์ ส่งอีเมลแจ้งทีม ทำใบเบิกของออกบูธ ตามโอนเงินการันตีก่อนงาน 7 วัน</td><td><a href="#docs">เอกสารและโปสเตอร์</a>, <a href="#notices">แจ้งออกบูธ</a>, <a href="#reqs">เบิกของพรีเมียม</a>, <a href="#refunds">เงินการันตี</a></td></tr>
+<tr><td>ทุกวัน</td><td>ดูแถบ “ต้องจัดการ” ที่หน้าหลัก ตรวจเคสรอตรวจสอบ</td><td><a href="#home">หน้าหลัก</a>, <a href="#perf">ตรวจเคส</a></td></tr>
+<tr><td>ทุกสัปดาห์</td><td>ตามเลขกรมธรรม์ ส่งไอทีตรวจ แนบไฟล์แบบสอบถามทุกวันจันทร์ ส่งสรุปรายสัปดาห์</td><td><a href="#it">ตรวจกับไอที</a>, <a href="#survey">แบบสอบถาม</a>, <a href="#reports">สรุปรายสัปดาห์</a></td></tr>
+<tr><td>ครบช่วงติดตาม 15 วัน</td><td>แจ้งทีมให้เซ็นรับของ ทำใบเบิกของรางวัล ทำเรื่องคืนเงินการันตี</td><td><a href="#rewards">รับของรางวัล</a>, <a href="#reqs">เบิกของพรีเมียม</a>, <a href="#refunds">เงินการันตี</a></td></tr></table></div>
+<div class="tip"><b>เปิดวิธีใช้ของหน้าที่กำลังทำอยู่</b>กดเครื่องหมาย “?” ด้านบนขวาของทุกหน้า จะมาที่หัวข้อนั้นทันที</div></section>
+
+<section id="home"><h2>หน้าหลัก</h2><p class="lead">เปิดมาแล้วรู้ว่าวันนี้ต้องทำอะไร และบูธไหนเป็นอย่างไร</p>
+<ul class="plain"><li><b>แถบ “ต้องจัดการ”</b> รวมเรื่องที่ค้างทุกบูธ กดที่เรื่องไหนจะไปหน้าที่ต้องทำเรื่องนั้น</li><li><b>การ์ดสถานะ</b> กดเพื่อกรองเฉพาะบูธที่กำลังออก ช่วงติดตาม เลยกำหนด ใกล้เริ่ม หรือจบแล้ว</li><li><b>รายบูธ รายทีม รายโซน</b> เปลี่ยนมุมมองของตารางเดียวกัน</li><li><b>กดชื่อบูธ</b> เพื่อดูสรุปงาน คัดลอกข้อความตามงาน ปิดงาน หรือเปิดให้คีย์ย้อนหลัง</li><li><b>Excel</b> ดาวน์โหลดตามตัวกรองที่เลือกอยู่</li></ul>
+<figure><img src="guide-admin/home.webp" width="1400" height="960" alt="หน้าหลักของผู้ดูแล มีแถบต้องจัดการ การ์ดสถานะ และตารางบูธ"></figure></section>
+
+<section id="events"><h2>กิจกรรมและปฏิทินบูธ</h2><p class="lead">กรอกครั้งเดียว ระบบออกรหัสให้ทุกทีมและลงข้อมูลให้ทุกหน้าที่เกี่ยวข้อง</p>
+<h3>เพิ่มกิจกรรมใหม่</h3>
+<ol class="s"><li>กด “เพิ่มกิจกรรม” ที่หน้าหลักหรือหน้ากิจกรรม<small>หรือกดวันที่ในปฏิทินบูธ วันเริ่มจะถูกใส่ให้</small></li><li>ใส่สถานที่ วันเริ่ม วันสิ้นสุด และเป้าหมายต่อทีม<small>ช่อง “ติดตามถึง” เว้นว่างได้ ระบบใช้ 15 วันหลังจบงาน</small></li><li>ติ๊กทีมที่ออกบูธ เลือกได้หลายทีมพร้อมกัน<small>ค้นหาด้วยชื่อ รหัส หรือสาขา หรือเลือกโซนก่อน</small></li><li>ดูช่อง “ระบบลงให้ทุกแท็บ” แก้โปสเตอร์ เงินการันตี และการแจ้งทีมได้ก่อนบันทึก</li><li>กดบันทึก แล้วกด “สร้างสไลด์และโปสเตอร์เลย” ถ้าต้องการทำต่อทันที</li></ol>
+<figure><img src="guide-admin/new.webp" loading="lazy" width="1400" height="1137" alt="ฟอร์มเพิ่มกิจกรรมพร้อมรายชื่อทีม"></figure>
+<h3>แก้ไขหรือทำซ้ำงานเดิม</h3>
+<ul class="plain"><li><b>ไอคอนดินสอ</b> แก้วันที่ เป้า ผู้รับผิดชอบ หรือสถานะงาน ก่อนบันทึกระบบบอกว่าจะมีอะไรเปลี่ยนบ้าง</li><li><b>ไอคอนคัดลอก</b> สร้างงานใหม่จากงานเดิม แก้วันที่และทีมก่อนบันทึก</li><li><b>ไอคอน 5 ตัวในตารางกิจกรรม</b> คือเอกสาร โปสเตอร์ เงินการันตี การแจ้งทีม และการแข่งขัน สีแดงคือยังขาด กดเพื่อเติมได้ทันที</li><li><b>ปฏิทินบูธ</b> แสดงบูธทั้งเดือน กรอบสีแดงคือวันที่บูธชนกัน</li></ul></section>
+
+<section id="docs"><h2>สไลด์และโปสเตอร์</h2><p class="lead">ระบบสร้าง PDF, PowerPoint และโปสเตอร์จากข้อมูลงานให้ ไม่ต้องพิมพ์เองทีละงาน</p>
+<h3>สร้างไฟล์</h3>
+<ol class="s"><li>เปิด “เอกสารและโปสเตอร์” แล้วติ๊กงานที่ต้องการ เลือกได้หลายงาน</li><li>กด “สร้างสไลด์และโปสเตอร์”</li><li>เติมพื้นที่บูธ ที่จอดรถ รูปผัง และของรางวัล<small>ถ้าเคยออกที่ศูนย์เดิม ระบบดึงข้อมูลครั้งก่อนมาให้ ช่องที่เว้นว่างจะขึ้นว่ารอข้อมูลจากศูนย์การค้า</small></li><li>กด “ดูตัวอย่าง PDF” ตรวจให้เรียบร้อย</li><li>กด “สร้างและบันทึกเข้าระบบ” แล้วกด “ไปแจ้งทีมต่อ”</li></ol>
+<figure class="d"><img src="guide-admin/make.webp" loading="lazy" width="1400" height="1246" alt="กล่องสร้างสไลด์และโปสเตอร์"></figure>
+<h3>ปรับแบบเอง</h3>
+<p style="max-width:46em">กด “ปรับแบบสไลด์และโปสเตอร์” มุมขวาเหนือตาราง มีผลกับไฟล์ที่สร้างหลังจากบันทึก ไฟล์เดิมไม่เปลี่ยน</p>
+<div class="sc"><table class="t"><tr><th>แท็บ</th><th>แก้อะไรได้</th></tr><tr><td>จัดวางและสี</td><td>ลากกล่องบนภาพเพื่อย้าย ลากมุมเพื่อย่อขยาย เปลี่ยนสี 3 สี กดคืนค่าเดิมได้</td></tr><tr><td>พื้นหลัง</td><td>วางลิงก์รูปจาก Google Drive หรือเลือกรูปจากเครื่อง สไลด์ 1672 x 941 โปสเตอร์ 1414 x 2000</td></tr><tr><td>เงื่อนไขและถุงผ้า</td><td>ข้อความเงื่อนไข ชื่อ รูป และจำนวนของแจก ใส่ 0 เพื่อไม่แสดง</td></tr><tr><td>หน้าเสริม</td><td>เพิ่มหน้าเฉพาะบางศูนย์ เช่น Voucher กำหนดวันหมดอายุและปิดใช้ได้</td></tr></table></div>
+<figure class="d"><img src="guide-admin/style.webp" loading="lazy" width="1400" height="1290" alt="หน้าปรับแบบสไลด์ มีกล่องที่ลากได้บนภาพตัวอย่าง"></figure>
+<div class="tip"><b>ขึ้นว่า “ข้อมูลเปลี่ยน ควรสร้างใหม่”</b>วันงานหรือเป้าเปลี่ยนหลังจากสร้างสไลด์ กด “สร้างใหม่” ที่แถวนั้น แล้วส่งไฟล์ใหม่ให้ทีม</div></section>
+
+<section id="notices"><h2>แจ้งออกบูธทางอีเมล</h2><p class="lead">ระบบเตรียมผู้รับ หัวเรื่อง เนื้อหา และไฟล์ให้ คุณเป็นคนกดส่งจาก Outlook ของบริษัท</p>
+<ol class="s"><li>เปิด “แจ้งออกบูธ” ติ๊กงานที่ต้องการ แล้วกด “คัดลอกไปส่งใน Outlook”<small>งานที่ขาด PDF หรือโปสเตอร์จะยังส่งไม่ได้ ให้เพิ่มไฟล์ก่อน</small></li><li>เลือก “แนบไฟล์” หรือ “ใส่เป็นลิงก์ ไม่ต้องแนบ” และเลือก Outlook บนเว็บหรือแอปในเครื่อง</li><li>กดปุ่มเลข 1 ระบบคัดลอกเนื้อหา เปิด Outlook และดาวน์โหลดไฟล์ให้</li><li>คลิกช่องเนื้อหาใน Outlook กด Ctrl+V แนบไฟล์ ตรวจแล้วส่ง</li><li>กลับมากดปุ่มเลข 2 “ส่งแล้ว” เพื่อไปฉบับถัดไป</li></ol>
+<figure class="d"><img src="guide-admin/notice.webp" loading="lazy" width="1400" height="1592" alt="กล่องเตรียมอีเมลแจ้งออกบูธ"></figure>
+<div class="tip"><b>แก้ข้อความที่ใช้กับทุกงาน</b>กด “แก้ข้อความอีเมล” ด้านบน แก้ครั้งเดียวใช้กับทุกฉบับหลังจากนั้น</div></section>
+
+<section id="perf"><h2>ตรวจเคสและผลงาน</h2><p class="lead">มี 5 แท็บ เริ่มจากแท็บที่มีตัวเลขค้าง</p>
+<div class="sc"><table class="t"><tr><th>แท็บ</th><th>ใช้ทำอะไร</th></tr>
+<tr><td>รอตรวจสอบ</td><td>เคสที่มีจุดน่าสงสัย เปิดเอกสารแนบเทียบกับข้อมูล แล้วกด “ตรวจผ่าน” “แก้ไข” หรือ “ยกเลิกเคส” พร้อมเหตุผล</td></tr>
+<tr><td>รอเลข กธ.</td><td>เคสที่ยังเป็นเลข ZF ใส่เลขจริงทีละเคส หรือกด “วางเลข กธ. จาก Excel” เพื่อใส่หลายเคส</td></tr>
+<tr><td>ผลงานทั้งหมด</td><td>ค้นหา แก้ไข และดาวน์โหลด Excel ของทุกเคส</td></tr>
+<tr><td>ตรวจกับไอที</td><td>ส่งรายการให้ไอทีและรับผลกลับ ดู<a href="#it">หัวข้อถัดไป</a></td></tr>
+<tr><td>ข้อความที่ส่ง</td><td>ดูว่าทีมไหนรับทราบหรือตอบกลับแล้ว</td></tr></table></div>
+<figure><img src="guide-admin/perf.webp" loading="lazy" width="1400" height="708" alt="แท็บรอเลขกรมธรรม์แยกตามทีม"></figure>
+<h3>ส่งข้อความตามทีม</h3>
+<ol class="s"><li>ติ๊กทีมที่ต้องการ หรือกด “ส่งข้อความถึงทุกทีมที่แสดง”</li><li>เลือกข้อความสำเร็จรูปหรือพิมพ์เอง<small>คำในวงเล็บปีกกา เช่น {ชื่อ} ระบบเติมให้ทีละทีม</small></li><li>ดูตัวอย่าง แล้วกดส่ง ข้อความเด้งขึ้นหน้าจอของทีมเมื่อเข้าระบบ</li></ol>
+<div class="tip"><b>ผลงานนับอย่างไร</b>ยอดรวมนับเคสที่รออนุมัติด้วย ไม่นับเฉพาะเคสที่ยกเลิก</div></section>
+
+<section id="it"><h2>ตรวจกับไอที</h2><p class="lead">ระบบอนุมัติเคสให้เองเมื่อผลจากไอทีตรงกับข้อมูล</p>
+<ol class="s"><li>เปิดเมนู “ตรวจเคสและผลงาน” แท็บ “ตรวจกับไอที” กด “ดาวน์โหลดไฟล์ส่งตรวจ” แล้วส่งให้ไอที<small>หรือกด “เปิดแท็บส่งตรวจ” รายการในชีตอัปเดตให้เอง</small></li><li>ได้ผลกลับมา กด “นำเข้าไฟล์ผล” หรือวางในแท็บ “ผลตรวจ” ของชีตระบบ</li><li>ระบบอ่านผลในชีตเองทุก 10 นาที ถ้าต้องการทันทีกด “อ่านผลในชีตตอนนี้”</li></ol>
+<figure><img src="guide-admin/it.webp" loading="lazy" width="1400" height="708" alt="แท็บตรวจกับไอที มี 3 ขั้นตอน"></figure>
+<div class="sc"><table class="t"><tr><th>ผลที่ไอทีส่งมา</th><th>ระบบทำอะไร</th></tr><tr><td>เลขตรง ชื่อตรง มีวันที่อนุมัติ</td><td>เปลี่ยนเป็น “อนุมัติแล้ว”</td></tr><tr><td>เลขตรง แต่ชื่อไม่ตรง</td><td>ไม่อนุมัติเอง ขึ้นรายการให้คุณเลือก “อนุมัติ” “แก้เลข” หรือ “ไม่ใช่เคสนี้”</td></tr><tr><td>จำนวนกรมธรรม์เป็น 0, 1 หรือช่องว่าง</td><td>นับเป็นลูกค้าใหม่</td></tr><tr><td>มากกว่า 1 หรือไม่มีในผลตรวจ</td><td>นับเป็นลูกค้าเก่า</td></tr></table></div></section>
+
+<section id="survey"><h2>แบบสอบถาม</h2><p class="lead">อัปเดตทุกวันจันทร์ ระบบจับคู่คำตอบกับลูกค้าที่ซื้อให้เอง</p>
+<ol class="s"><li>ดาวน์โหลดไฟล์คำตอบจากแบบสอบถาม</li><li>กด “แนบไฟล์แบบสอบถาม” เลือกหลายไฟล์พร้อมกันได้<small>ระบบหารหัสงานและตัดรายการซ้ำให้</small></li><li>ถ้ามีรายการที่หางานไม่เจอ เลือกงานให้ แล้วบันทึก</li><li>กดชื่อบูธเพื่อดูว่าลูกค้าคนไหนยังไม่ทำ</li></ol>
+<ul class="plain" style="margin-top:16px"><li><b>ซื้อ</b> = ทำแล้ว + ยังไม่ทำ</li><li><b>รวมคนทำ</b> = ทำแล้ว + ตอบแล้วแต่ยังไม่ซื้อ</li><li>ลูกค้าที่ซื้อในงานนับว่าทำแบบสอบถามแล้ว</li><li>ฟอร์มเปิดให้ลูกค้าทำเวลา 10:00–22:00 น.</li></ul>
+<figure><img src="guide-admin/survey.webp" loading="lazy" width="1400" height="809" alt="หน้าแบบสอบถามแยกตามบูธ"></figure></section>
+
+<section id="rewards"><h2>รับของรางวัล</h2><p class="lead">ระบบคำนวณของที่ได้จากเบี้ยเครดิตของแต่ละเคส คีย์ก่อนได้ก่อน</p>
+<ol class="s"><li>ดูกลุ่ม “รอเซ็น” คืองานที่ครบช่วงติดตามแล้ว จำนวนของไม่เปลี่ยนแล้ว</li><li>กด “แจ้งทีมให้เซ็น” ส่งข้อความถึงทุกทีมที่ค้าง</li><li>ทีมเซ็นในระบบเอง ใบรับดูและดาวน์โหลดได้จากแถวนั้น</li></ol>
+<div class="tip"><b>ควรเซ็นหลังครบช่วงติดตาม</b>ถ้าเซ็นก่อน แล้วมีเคสเพิ่มจนจำนวนของเปลี่ยน ทีมต้องเซ็นใหม่</div>
+<figure><img src="guide-admin/rewards.webp" loading="lazy" width="1400" height="809" alt="หน้ารับของรางวัลแยกตามงาน"></figure></section>
+
+<section id="reqs"><h2>เบิกของพรีเมียม</h2><p class="lead">แยกเป็น “ของออกบูธ” “ของรางวัลหลังจบงาน” และ “ของแจกแบบสอบถาม”</p>
+<ol class="s"><li>เลือกรอบของ แล้วกด “เลือกที่ต้องทำทั้งหมด” หรือติ๊กเฉพาะงาน</li><li>กด “ทำใบเบิก” ใส่ของครั้งเดียวใช้กับทุกทีม แล้วแก้เฉพาะทีมที่ต่าง<small>ของรางวัลหลังจบงาน ระบบใส่จำนวนตามผลงานและหักของที่เบิกไปแล้วให้</small></li><li>พิมพ์ใบเบิกและใบปะหน้ากล่อง</li><li>ส่งของแล้วกด “ส่งของแล้ว” และใส่วันที่</li></ol>
+<div class="sc"><table class="t" style="margin-top:18px"><tr><th>ให้ไปเพื่อ</th><th>หักจากสิทธิ์ของทีมหรือไม่</th></tr><tr><td>โชว์ก่อน หักสิทธิ์</td><td>หักจากของรางวัลที่ทีมได้</td></tr><tr><td>รางวัลตามผลงาน</td><td>หัก</td></tr><tr><td>แจกแบบสอบถาม / แจกกิจกรรม</td><td>ไม่หัก</td></tr></table></div>
+<figure><img src="guide-admin/reqs.webp" loading="lazy" width="1400" height="809" alt="หน้าเบิกของพรีเมียม"></figure></section>
+
+<section id="refunds"><h2>รับ - คืนเงินการันตี</h2><p class="lead">ตามเงินเข้า ตรวจสลิป ทำเรื่องคืน และแจ้งฝ่ายขาย ในหน้าเดียว</p>
+<div class="sc"><table class="t"><tr><th>สถานะ</th><th>ต้องทำ</th></tr>
+<tr><td>ยังไม่มีรายการ</td><td>กด “สร้างรายการ” หรือกดกากบาทถ้างานนี้ไม่ต้องวางเงิน</td></tr>
+<tr><td>รอโอนเงิน</td><td>กำหนดโอนคือก่อนออกบูธ 7 วัน กด “ข้อความเตือน” ส่งไลน์ตามทีม ได้สลิปแล้วกด “แนบสลิป”</td></tr>
+<tr><td>รอตรวจสลิป</td><td>เปิดสลิป เทียบยอด วันที่ และเลขอ้างอิง แล้วกด “ถูกต้อง บันทึกว่ารับเงินแล้ว”</td></tr>
+<tr><td>พร้อมคืน</td><td>ผลงานถึง 100% ของเป้าแล้ว ตรวจว่ามีสลิป สมุดบัญชี และรูปออกบูธ จากนั้นกด “ทำเรื่องคืน”</td></tr>
+<tr><td>ส่งบัญชีแล้ว</td><td>บัญชีแจ้งวันโอน กด “ลงวันที่โอน” แล้วคัดลอกข้อความแจ้งฝ่ายขาย</td></tr></table></div>
+<figure><img src="guide-admin/refunds.webp" loading="lazy" width="1400" height="960" alt="หน้าเงินการันตี มีรายการที่ต้องตามและสถานะของแต่ละงาน"></figure>
+<h3>รอบโอนเงินคืนของบัญชี</h3>
+<div class="sc"><table class="t"><tr><th>ส่งเรื่องให้บัญชี</th><th>เงินเข้าภายใน</th></tr><tr><td>วันที่ 1–15</td><td>วันที่ 30 ของเดือนนั้น</td></tr><tr><td>วันที่ 16 ถึงสิ้นเดือน</td><td>วันที่ 15 ของเดือนถัดไป</td></tr></table></div>
+<div class="tip"><b>ผอ. หรือภาคโอนแทนหลายทีม</b>เปิดรายการนั้น กด “บันทึกเป็นโอนรวมทั้งบูธ” เงินก้อนเดียวจะผูกกับทุกทีมของบูธ</div></section>
+
+<section id="teams"><h2>แข่งขันระหว่างทีม</h2><p class="lead">บูธที่ออกหลายทีมขึ้นการแข่งขันให้ตามที่ตั้งไว้ตอนเพิ่มกิจกรรม</p>
+<ul class="plain"><li>แต่ละทีมวิ่งตามเปอร์เซ็นต์ของเป้าตัวเอง ถึงเส้นชัยเมื่อครบ 100%</li><li>กด “ข้อความสรุปส่งไลน์” เพื่อคัดลอกอันดับล่าสุดไปวางในกลุ่ม</li><li>ถ้าบูธหลายทีมยังไม่ได้ตั้งการแข่งขัน หน้านี้มีปุ่ม “ตั้งการแข่งขัน”</li></ul>
+<figure><img src="guide-admin/teams.webp" loading="lazy" width="1400" height="985" alt="ลู่วิ่งการแข่งขันระหว่างทีม"></figure></section>
+
+<section id="reports"><h2>รายงานและสรุปรายสัปดาห์</h2><p class="lead">ตัวเลขทุกหน้ามาจากข้อมูลชุดเดียวกัน</p>
+<h3>สรุปรายสัปดาห์สำหรับหัวหน้า</h3>
+<ol class="s"><li>เลือกสัปดาห์ และเลือก English หรือภาษาไทย</li><li>กด “Copy English” หรือปุ่มคัดลอกภาษาไทย แล้ววางในอีเมล ตารางติดไปด้วย</li><li>ถ้าต้องการไฟล์ กด “พิมพ์ / PDF”</li></ol>
+<figure><img src="guide-admin/weekly.webp" loading="lazy" width="1400" height="985" alt="สรุปรายสัปดาห์ภาษาอังกฤษ"></figure>
+<h3>ชีต Booth Mall ของหัวหน้า</h3>
+<ul class="plain"><li>ระบบเขียนยอดขาย ของรางวัล สถานะ และลูกค้าใหม่ให้เองทุกชั่วโมง</li><li>ต้องการอัปเดตทันที ติ๊กงานแล้วกด “อัปเดตชีต Booth Mall”</li><li>ระบบเขียนเฉพาะช่องผลงาน ช่องอื่นในชีตไม่เปลี่ยน</li><li>แก้เป้าหมายในชีตไหนก็ได้ อีกชีตปรับตามภายใน 10 นาที</li></ul>
+<h3>สรุปผลงาน</h3><p style="max-width:46em">กดแท็บ “สรุปผลงาน” เลือกช่วงวันที่ แล้วแยกตามศูนย์ กิจกรรม ผู้รับผิดชอบ สาขา ฝ่าย แบบประกัน ฝ่ายขาย หรือเดือน ดาวน์โหลด CSV หรือพิมพ์ได้</p></section>
+
+<section id="users"><h2>ผู้ใช้งานและตั้งค่า</h2><p class="lead">หนึ่งคนมีบัญชีเดียว ใช้ได้กับทุกงาน</p>
+<h3>เพิ่มผู้ใช้</h3>
+<ol class="s"><li>กด “เพิ่มผู้ใช้” ใส่ชื่อผู้ใช้ รหัสฝ่ายขาย ชื่อ สาขา และอีเมล<small>อีเมลนี้ใช้ส่งแจ้งออกบูธ</small></li><li>เลือกสิทธิ์ ฝ่ายขายใช้ USER</li><li>กดบันทึก แล้วคัดลอกรหัสผ่านชั่วคราวส่งให้เจ้าตัว<small>รหัสแสดงครั้งเดียว</small></li></ol>
+<h3>ลืมรหัสผ่านหรือลาออก</h3>
+<ul class="plain"><li><b>ลืมรหัสผ่าน</b> กดรหัสผู้ใช้ แล้วกด “ออกรหัสผ่านใหม่”</li><li><b>เลิกใช้งาน</b> เอาเครื่องหมายถูกที่ “เปิดใช้งาน” ออก ข้อมูลเดิมยังอยู่ครบ</li></ul>
+<h3>ตั้งค่า</h3>
+<div class="sc"><table class="t"><tr><th>แท็บ</th><th>ใช้ทำอะไร</th></tr><tr><td>แบบสไลด์และโปสเตอร์</td><td>เปิดหน้าปรับแบบ</td></tr><tr><td>แบบประกัน</td><td>รายชื่อแบบประกันที่เลือกได้ตอนบันทึกผลงาน</td></tr><tr><td>เกณฑ์ของรางวัล</td><td>ขั้นเบี้ยเครดิต ของที่ได้ จำนวนต่อฝ่าย และงานที่ใช้เกณฑ์นั้น</td></tr><tr><td>โปรโมชันและแฟลชเซล</td><td>ของพิเศษในช่วงวันที่กำหนด</td></tr><tr><td>แบบที่ไม่นับสิทธิ์</td><td>แบบประกันที่บันทึกเข้าระบบไม่ได้</td></tr><tr><td>ประวัติการใช้งาน</td><td>ดูว่าใครทำอะไรเมื่อไร</td></tr></table></div></section>
+
+<section id="sheet"><h2>ใช้งานชีตของระบบ</h2><p class="lead">แก้ในหน้าเว็บเป็นหลัก ใช้ชีตเมื่อต้องการดูหรือวางข้อมูลจำนวนมาก</p>
+<h3>ทำได้</h3><ul class="plain"><li>วางผลไอทีในแท็บ “ผลตรวจ”</li><li>แก้เป้าหมายในแท็บ “กิจกรรม”</li><li>ใช้ตัวกรอง ดู และดาวน์โหลดได้ทุกแท็บ</li></ul>
+<h3>ห้ามทำ</h3><ul class="plain"><li>เปลี่ยนชื่อแท็บหรือหัวคอลัมน์ ระบบจะหาข้อมูลไม่เจอ</li><li>พิมพ์ทับช่องที่เป็นสูตร เช่น ชื่อกิจกรรมและผู้รับผิดชอบ</li><li>ลบหรือสลับแถวในแท็บผลงาน ให้ลบหรือแก้จากหน้าเว็บ</li><li>เปลี่ยนเขตเวลาของชีต วันที่ทั้งระบบจะเลื่อน</li><li>แชร์ชีตให้ฝ่ายขาย เพราะมีข้อมูลลูกค้าและบัญชีผู้ใช้</li></ul></section>
+
+<section id="faq"><h2>ปัญหาที่พบบ่อย</h2>
+<details><summary>หน้าเว็บไม่มีปุ่มตามคู่มือ</summary><p>ดูท้ายเมนูซ้าย กด “ตรวจหาอัปเดต” ถ้ามีเวอร์ชันใหม่จะขึ้นแถบให้กด “อัปเดต” ถ้ายังไม่ขึ้นกด Ctrl+F5 หนึ่งครั้ง</p></details>
+<details><summary>ทีมคีย์ผลงานไม่ได้เพราะงานปิดแล้ว</summary><p>ที่หน้าหลัก กดชื่อบูธ แล้วกด “เปิดให้คีย์ย้อนหลัง” ทีมคีย์เสร็จแล้วกด “ปิดงาน” ส่วนเลขกรมธรรม์ใส่ได้แม้งานปิดแล้ว</p></details>
+<details><summary>ไอทีส่งผลมาแล้ว แต่เคสยังรออนุมัติ</summary><p>เปิดแท็บ “ตรวจกับไอที” ดูว่ามีรายการเลขตรงแต่ชื่อไม่ตรงหรือไม่ ถ้าไม่มี ให้กด “อ่านผลในชีตตอนนี้” และตรวจว่าผลมีวันที่อนุมัติ</p></details>
+<details><summary>ยอดในชีตหัวหน้าไม่ตรงกับระบบ</summary><p>เปิด “รายงาน” กด “เทียบใหม่” งานที่ขึ้น “รออัปเดต” ติ๊กแล้วกด “อัปเดตชีต Booth Mall” ถ้าขึ้นว่าไม่พบแถว ให้ตรวจวันที่เริ่มและชื่อผู้รับผิดชอบในชีตหัวหน้า</p></details>
+<details><summary>ระบบเปิดไฟล์จากลิงก์ Google Drive ไม่ได้</summary><p>แชร์ไฟล์นั้นให้บัญชี Google ของระบบก่อน แล้ววางลิงก์อีกครั้ง ถ้าเป็น PDF ที่ใช้แค่หน้าเดียว ให้ต่อท้ายลิงก์ด้วยเลขหน้า เช่น #page=6</p></details>
+<details><summary>ทำเรื่องคืนเงินไม่ได้ ระบบบอกว่าบัญชีไม่ตรง</summary><p>เลขบัญชีในรายการไม่ตรงกับสมุดบัญชีที่แนบ เปิดรายการ กด “เปลี่ยนบัญชี” หรือแนบสมุดบัญชีที่ถูกต้อง แล้วทำเรื่องคืนใหม่</p></details></section>
+</main></div>
+<footer><div class="w">รูปในคู่มือใช้ข้อมูลสมมติทั้งหมด</div></footer>
+<script>
+(function(){var L=[].slice.call(document.querySelectorAll("nav a")),S=L.map(function(a){return document.querySelector(a.hash)}),t;function on(){t=0;var y=innerHeight*.3,k=0;S.forEach(function(s,i){if(s.getBoundingClientRect().top<y)k=i});L.forEach(function(a,i){var v=i===k;if(v!==a.classList.contains("on")){a.classList.toggle("on",v);if(v){var n=a.parentNode;if(n.scrollWidth>n.clientWidth)n.scrollLeft=a.offsetLeft-n.offsetLeft-20}}})}addEventListener("scroll",function(){if(!t)t=requestAnimationFrame(on)},{passive:true});on()})();
+addEventListener("beforeprint",function(){document.querySelectorAll("details").forEach(function(d){d.open=true})});
+</script>
+</body>
+</html>
